@@ -949,7 +949,7 @@ function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmo
   const proc = [...F.procedimentos].sort((a, b) => b.quantidade - a.quantidade)[0], lento = [...F.procedimentos].sort((a, b) => b.media_espera_dias - a.media_espera_dias)[0];
   const faixa = [...F.faixa].sort((a, b) => b.media_espera_dias - a.media_espera_dias)[0], mes = F.movimentacao.mes;
   const baixa = s => s.charAt(0) + s.slice(1).toLowerCase();
-  const fCnes = `CNES · consulta em ${DATA}`, fLeitos = `Portal de Dados Abertos do SUS, leitos de ${mesBR(LM[ULT])} · IBGE ${D.popAno}`, fFila = `SESACRE, fila atualizada em ${quandoF} · consulta em ${dBR(F.consulta)}`;
+  const fCnes = `CNES · consulta em ${DATA}`, fLeitos = `Portal de Dados Abertos do SUS, leitos de ${mesBR(LM[ULT])} · IBGE ${D.popAno}`, fFila = `SESACRE, fila atualizada em ${quandoF} · consulta em ${dBR(F.consulta)}${F.vivo ? " · lida do banco do projeto" : ""}`;
   const cx = (tema, perg, val, un, leitura, fonteTx, href) => `<a class="cartao pq ${tema}" href="${href}"><div class="perg">${perg}</div><div class="resp num">${val}${un ? ` <small>${un}</small>` : ""}</div><div class="leit">${leitura}</div><div class="orig">${ic("info")}<span>${fonteTx}</span></div></a>`;
   const bloco = (icone, tit, sub, caixas) => `<section class="secao"><h2>${ic(icone)} ${tit} <small>${sub}</small></h2><div class="grade g3">${caixas.join("")}</div></section>`;
   return { html: `
@@ -975,7 +975,7 @@ function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmo
 
 function vFila() {
   const F = D.fila, T = F.total, quando = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/") + ", " + F.atualizado_na_fonte.slice(11);
-  const fonteF = (extra = "") => `<p class="fonte">${ic("info")}<span>Fonte: SESACRE, Observatório em Saúde, Indicadores da Regulação (<a href="${F.url}" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>) · atualizado na fonte em ${quando} · consulta em ${dBR(F.consulta)}${extra ? " · " + extra : ""}</span></p>`;
+  const fonteF = (extra = "") => `<p class="fonte">${ic("info")}<span>Fonte: SESACRE, Observatório em Saúde, Indicadores da Regulação (<a href="${F.url}" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>) · atualizado na fonte em ${quando} · consulta em ${dBR(F.consulta)}${F.vivo ? " · lida do banco do projeto" : " · cópia guardada no painel"}${extra ? " · " + extra : ""}</span></p>`;
   const tit = s => s.toLowerCase().replace(/(^|[\s(\/-])([a-zà-ú])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Em|Na|Nas|Com|E|Ou)\b/g, x => x.toLowerCase());
   const bq = (itens, max = Math.max(...itens.map(x => x.q))) => `<div class="bq">${itens.map(x => `<div title="${esc(x.n)}: ${fmt(x.q)} (${pct(x.q, T)} da fila)"><span class="rot">${x.href ? `<a href="${x.href}">${esc(x.n)}</a>` : esc(x.n)}</span><span class="trilho"><span class="fio" style="width:${100 * x.q / max}%"></span></span><span class="n">${fmt(x.q)}</span><span class="e">${x.e == null ? "" : fmt(Math.round(x.e)) + " d"}</span></div>`).join("")}</div>`;
   const cab = `<div class="bq cab"><div><span></span><span></span><span class="n">registros</span><span class="e">espera média</span></div></div>`;
@@ -1026,7 +1026,7 @@ function vFila() {
     <section class="secao"><h2>Mês de entrada dos registros <small>série “evolução temporal” da fonte</small></h2>
       <div class="cartao">${graf}
         <p class="fonte">${ic("info")}<span>A fonte chama a série de “novas” por mês, de ${mesBR(S[0].ano_mes.replace("-", ""))} a ${mesBR(S[S.length - 1].ano_mes.replace("-", ""))}. A soma é ${fmt(S.reduce((a, x) => a + x.quantidade_novas, 0))}, menor que o total da fila (${fmt(T)}): a série cobre só os últimos 25 meses. Como a espera média cai mês a mês até zero, a leitura provável é “registros ainda na fila, pelo mês em que entraram”, e não o histórico de entradas; a fonte não confirma.</span></p>${fonteF()}</div></section>
-    <div class="aviso bloco">${ic("info")}<span>Este é um retrato único (${quando}). A série histórica começou a ser formada em 03/12/2026: o banco do projeto consulta a página duas vezes por dia e guarda um retrato novo sempre que a fonte atualiza. Esta página do protótipo ainda mostra só o retrato acima. A fonte não publica dicionário de dados; os pontos em aberto estão descritos em cada bloco.</span></div>` };
+    <div class="aviso bloco">${ic("info")}<span>Este é um retrato único (${quando}). A série histórica começou a ser formada em 03/12/2026: o banco do projeto consulta a página duas vezes por dia e guarda um retrato novo sempre que a fonte atualiza. Esta página mostra sempre o retrato mais recente guardado no banco; a comparação entre retratos ainda não é exibida. A fonte não publica dicionário de dados; os pontos em aberto estão descritos em cada bloco.</span></div>` };
 }
 
 function vDados() {
@@ -1102,6 +1102,19 @@ function rota() {
   $("achados").style.display = "none"; $("q").value = "";
 }
 addEventListener("hashchange", rota);
+
+// Fila de regulação ao vivo: lê do banco do projeto o retrato mais recente (só agregados, função pública de leitura).
+// Se a leitura falhar, ficam os dados embutidos no arquivo, com a data de consulta deles.
+const API_FILA = "https://kfjfctwnegtjlpnloinv.supabase.co/rest/v1/rpc/fila_regulacao", CHAVE_PUB = "sb_publishable_io0gC5kO8_FMGLruQ6VXkQ_RBtpzyvQ";
+fetch(API_FILA, { method: "POST", headers: { apikey: CHAVE_PUB, "Content-Type": "application/json" }, body: "{}" })
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(f => {
+    if (!f || typeof f.total !== "number" || !f.movimentacao || !f.movimentacao.mes || ["risco", "procedimentos", "temporal", "municipios", "regionais", "sexo", "faixa"].some(k => !Array.isArray(f[k]))) throw "formato";
+    const mudou = f.atualizado_na_fonte !== D.fila.atualizado_na_fonte || f.consulta !== D.fila.consulta || !D.fila.vivo;
+    D.fila = { ...f, vivo: true };
+    const pg = (location.hash.slice(2).split(/[/?]/)[0]) || "";
+    if (mudou && ["", "resumo", "fila"].includes(pg)) { const y = scrollY; rota(); scrollTo(0, y); }
+  }).catch(e => console.warn("Fila: leitura do banco falhou; mantidos os dados do arquivo.", e));
 
 $("q").oninput = () => {
   const k = norm($("q").value.trim()), cx = $("achados");
