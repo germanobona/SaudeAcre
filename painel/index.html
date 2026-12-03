@@ -138,7 +138,13 @@
   .rt-esc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; } .rt-esc span { display: inline-flex; align-items: center; gap: 6px; }
   .rt-esc i { width: 18px; height: 12px; border-radius: 3px; border: 1px solid var(--line); flex: none; }
   .rt-esc i.sd { background: repeating-linear-gradient(45deg, var(--land), var(--land) 3px, var(--border) 3px, var(--border) 4.5px); }
-  .rt-esc i.fx { height: 4px; border: 0; background: var(--g4); border-radius: 2px; }
+  .rt-esc i.fx { height: 5px; width: 34px; border: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--g4) 12%, transparent), var(--g4)); border-radius: 2px; position: relative; margin-right: 6px; }
+  .rt-esc i.fx::after { content: ""; position: absolute; right: -7px; top: -4px; border: 6.5px solid transparent; border-left-color: var(--g4); border-right: 0; }
+  .rt-esc i.or { width: 11px; height: 11px; border-radius: 50%; background: var(--surface); border: 2px solid var(--g4); } .rt-esc i.de { width: 14px; height: 14px; border-radius: 50%; background: var(--g4); border: 0; }
+  .rt-esc span { align-items: center; }
+  .rt-mapa path.sel { stroke: var(--text); stroke-width: 2.2; } .rt-q { font-weight: 500; }
+  .rt-sel { display: flex; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 4px 0 10px; } .rt-sel .ic { flex: none; margin-top: 2px; width: 16px; height: 16px; }
+  .rt-sel button { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; }
   .rt-dica { display: none; position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 22px rgba(0, 0, 0, .18); padding: 9px 12px; font-size: 13px; max-width: 260px; }
   .rt-dica b, .rt-dica span { display: block; } .rt-dica .v { font-size: 20px; font-weight: 700; } .rt-dica span { color: var(--text-2); } .rt-dica .v { color: var(--text); }
   .rt-reg { display: flex; flex-direction: column; gap: 10px; } .rt-reg h3 { display: flex; justify-content: space-between; align-items: center; font-size: 16px; } .rt-reg p { font-size: 14px; color: var(--text-2); } .rt-reg p b { color: var(--text); }
@@ -987,24 +993,47 @@ function retrato() {
     { t: "Fila", un: "pedidos na fila para cada mil habitantes", v: x => x.fila, tx: x => dec1(x.fila), det: x => `${fmt(x.fq)} pedidos aguardando`, fonte: `SESACRE, fila atualizada em ${quandoF} · IBGE ${D.popAno} · consulta em ${dBR(F.consulta)}`, falta: "a fonte publica só os 15 municípios com mais pedidos" }];
   const TONS = [14, 32, 52, 74, 96], tom = k => `color-mix(in srgb, var(--brand-text) ${TONS[k]}%, var(--surface))`;
   const pares = {}; ac.filter(x => x.hm !== x.m).forEach(x => { const k = x.m + ">" + x.hm; pares[k] = (pares[k] || 0) + x.a; });
-  const fluxos = Object.entries(pares).map(([k, a]) => { const [o, d] = k.split(">").map(Number); return { o, d, a }; }).filter(x => x.a >= 60).sort((a, b) => b.a - a.a), maxF = fluxos.length ? fluxos[0].a : 1;
-  const polos = [...new Set(fluxos.map(x => x.d))];
+  const todos = Object.entries(pares).map(([k, a]) => { const [o, d] = k.split(">").map(Number); return { o, d, a }; }).sort((a, b) => b.a - a.a), fluxos = todos.filter(x => x.a >= 60), maxF = todos.length ? todos[0].a : 1;
+  const rec = {}; todos.forEach(f => { rec[f.d] = (rec[f.d] || 0) + f.a; }); const maxRec = Math.max(1, ...Object.values(rec)), raio = d => 4 + 10 * Math.sqrt((rec[d] || 0) / maxRec);
+  let sel = null;
   let ind = 0;
   function mapa() {
     const I = IND[ind], vals = M.map(I.v).filter(v => v != null).sort((a, b) => a - b), q = p => vals[Math.min(vals.length - 1, Math.floor(p * vals.length))], cortes = [q(.2), q(.4), q(.6), q(.8)];
     const classe = v => cortes.filter(c => v >= c).length;
-    const areas = M.map(x => { const v = I.v(x); return `<a href="#/municipio/${D.mun[x.i].c}" aria-label="${esc(x.n)}: ${v == null ? "sem dado" : I.tx(x)}"><path d="${PROJ.d[x.i]}" data-i="${x.i}" fill="${v == null ? "url(#rt-sd)" : tom(classe(v))}" stroke="var(--surface)" stroke-width="1.2" stroke-linejoin="round"/></a>`; }).join("");
-    const linhas = I.fluxo ? fluxos.map(f => { const [x1, y1] = PROJ.c[f.o], [x2, y2] = PROJ.c[f.d], dx = x2 - x1, dy = y2 - y1, cx = (x1 + x2) / 2 - dy * .18, cy = (y1 + y2) / 2 + dx * .18;
-      return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="var(--g4)" stroke-opacity=".62" stroke-linecap="round" stroke-width="${(1.2 + 8 * Math.sqrt(f.a / maxF)).toFixed(1)}" pointer-events="none"/>`; }).join("")
-      + polos.map(d => `<circle cx="${PROJ.c[d][0].toFixed(1)}" cy="${PROJ.c[d][1].toFixed(1)}" r="5" fill="var(--g4)" stroke="var(--surface)" stroke-width="2" pointer-events="none"/>`).join("") : "";
-    const rotulos = (I.fluxo ? polos : [rb, D.mun.findIndex(m => m.c === "1200203")]).map(d => `<text x="${PROJ.c[d][0].toFixed(1)}" y="${(PROJ.c[d][1] - 10).toFixed(1)}" text-anchor="middle" class="rt-rot">${esc(D.mun[d].n)}</text>`).join("");
+    const vis = !I.fluxo ? [] : sel == null ? fluxos : todos.filter(f => (f.o === sel || f.d === sel) && f.a >= 10), n1 = v => v.toFixed(1);
+    const grads = vis.map((f, k) => { const [x1, y1] = PROJ.c[f.o], [x2, y2] = PROJ.c[f.d]; return `<linearGradient id="rt-g${k}" gradientUnits="userSpaceOnUse" x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}"><stop offset="0" style="stop-color:var(--g4);stop-opacity:.1"/><stop offset=".55" style="stop-color:var(--g4);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--g4);stop-opacity:1"/></linearGradient>`; }).join("");
+    // cada caminho: sai claro e fino de onde a pessoa mora e chega forte, com seta, onde ela se internou
+    const linhas = vis.slice().reverse().map((f, kr) => { const k = vis.length - 1 - kr, [x1, y1] = PROJ.c[f.o], [x2, y2] = PROJ.c[f.d], dx = x2 - x1, dy = y2 - y1, cx = (x1 + x2) / 2 - dy * .18, cy = (y1 + y2) / 2 + dx * .18;
+      const w = 1.2 + 8 * Math.sqrt(f.a / maxF), ux = x2 - cx, uy = y2 - cy, un = Math.hypot(ux, uy) || 1, vx = ux / un, vy = uy / un, r = raio(f.d) + 2, hl = 6 + w * 1.1, hw = 3.5 + w * .8;
+      const tx = x2 - vx * r, ty = y2 - vy * r, bx = tx - vx * hl, by = ty - vy * hl;
+      return `<g pointer-events="none"><path d="M${n1(x1)},${n1(y1)}Q${n1(cx)},${n1(cy)} ${n1(bx)},${n1(by)}" fill="none" stroke="url(#rt-g${k})" stroke-width="${n1(w)}" stroke-linecap="round"/>
+        <polygon points="${n1(tx)},${n1(ty)} ${n1(bx - vy * hw)},${n1(by + vx * hw)} ${n1(bx + vy * hw)},${n1(by - vx * hw)}" fill="var(--g4)"/></g>`; }).join("")
+      + [...new Set(vis.map(f => f.o))].filter(o => !vis.some(f => f.d === o)).map(o => `<circle cx="${n1(PROJ.c[o][0])}" cy="${n1(PROJ.c[o][1])}" r="3.5" fill="var(--surface)" stroke="var(--g4)" stroke-width="2" pointer-events="none"/>`).join("")
+      + [...new Set(vis.map(f => f.d))].map(d => `<circle cx="${n1(PROJ.c[d][0])}" cy="${n1(PROJ.c[d][1])}" r="${n1(raio(d))}" fill="var(--g4)" stroke="var(--surface)" stroke-width="2" pointer-events="none"/>`).join("");
+    // rótulos sem sobreposição: entram do mais importante para o menos; o que colidir com um já posto fica só na dica
+    const postos = [], rot = (d, extra = "", dy = null) => { const t = D.mun[d].n + (extra ? " " + extra : ""), w = t.length * 7.4 + 8, x = PROJ.c[d][0], y = PROJ.c[d][1] - (dy == null ? raio(d) + 6 : dy);
+      if (postos.some(q => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < 17)) return ""; postos.push({ x, y, w });
+      return `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" class="rt-rot">${esc(D.mun[d].n)}${extra ? `<tspan class="rt-q"> ${extra}</tspan>` : ""}</text>`; };
+    const outros = sel == null ? [] : [...new Set(vis.map(f => f.o === sel ? f.d : f.o))].map(d => ({ d, a: (vis.find(f => f.o === sel && f.d === d) || vis.find(f => f.d === sel && f.o === d)).a })).sort((a, b) => b.a - a.a);
+    const rotulos = !I.fluxo ? [rb, D.mun.findIndex(m => m.c === "1200203")].map(d => rot(d, "", 8)).join("")
+      : sel == null ? Object.keys(rec).map(Number).filter(d => rec[d] >= 500).sort((a, b) => rec[b] - rec[a]).map(d => rot(d)).join("")
+      : rot(sel) + outros.map(o => rot(o.d, fmt(o.a))).join("");
+    const envolvidos = sel == null ? null : new Set([sel, ...vis.map(f => f.o), ...vis.map(f => f.d)]);
+    const areas = M.map(x => { const v = I.v(x); return `<a href="#/municipio/${D.mun[x.i].c}" aria-label="${esc(x.n)}: ${v == null ? "sem dado" : I.tx(x)}"><path d="${PROJ.d[x.i]}" data-i="${x.i}" fill="${v == null ? "url(#rt-sd)" : tom(classe(v))}"${envolvidos && !envolvidos.has(x.i) ? ` opacity=".35"` : ""}${sel === x.i ? ` class="sel"` : ""} stroke="var(--surface)" stroke-width="1.2" stroke-linejoin="round"/></a>`; }).join("");
     const f1 = v => I.tx({ sai: v, leitos: v, ab: v, fila: v }), faixas = [`até ${f1(cortes[0])}`, ...cortes.slice(0, 3).map((c, k) => `${f1(c)} a ${f1(cortes[k + 1])}`), cortes[3] >= vals[vals.length - 1] ? f1(cortes[3]) : `${f1(cortes[3])} ou mais`];
     $("rt-mapa").innerHTML = `<svg viewBox="0 0 ${PROJ.W} ${PROJ.H}" role="img" aria-label="Mapa do Acre por município: ${I.un}">
-      <defs><pattern id="rt-sd" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--land)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--border)" stroke-width="1.5"/></pattern></defs>
+      <defs><pattern id="rt-sd" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--land)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--border)" stroke-width="1.5"/></pattern>${grads}</defs>
       ${areas}${linhas}${rotulos}</svg>`;
-    $("rt-leg").innerHTML = `<b>${I.un}</b><div class="rt-esc">${faixas.map((t, k) => `<span><i style="background:${tom(k)}"></i>${t}</span>`).join("")}${M.some(x => I.v(x) == null) ? `<span><i class="sd"></i>sem dado${I.falta ? " (" + I.falta + ")" : ""}</span>` : ""}${I.fluxo ? `<span><i class="fx"></i>linha: para onde vão (a espessura cresce com o número de internações; só fluxos de 60 ou mais)</span>` : ""}</div>`;
-    $("rt-fonte").innerHTML = `${ic("info")}<span>Fonte: ${I.fonte}. Classes com um quinto dos municípios cada. Passe o cursor ou toque em um município; clique para abrir a página dele.</span>`;
+    $("rt-leg").innerHTML = `<b>${I.un}</b><div class="rt-esc">${faixas.map((t, k) => `<span><i style="background:${tom(k)}"></i>${t}</span>`).join("")}${M.some(x => I.v(x) == null) ? `<span><i class="sd"></i>sem dado${I.falta ? " (" + I.falta + ")" : ""}</span>` : ""}${I.fluxo ? `<span><i class="or"></i>onde a pessoa mora</span><span><i class="fx"></i>caminho: começa claro na origem e termina em seta no destino; mais grosso, mais internações</span><span><i class="de"></i>onde se internou; círculo maior recebe mais gente</span>` : ""}</div>`;
+    $("rt-fonte").innerHTML = `${ic("info")}<span>Fonte: ${I.fonte}. Classes com um quinto dos municípios cada. ${I.fluxo ? "Passe o cursor para ver o número; clique para isolar os caminhos do município." : "Passe o cursor para ver o número; clique para abrir a página do município."}</span>`;
     $("rt-seg").querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === ind));
+    const cx = $("rt-sel"); cx.style.display = I.fluxo ? "" : "none";
+    if (I.fluxo && sel == null) cx.innerHTML = `${ic("info")}<span><b>Como ler:</b> cada caminho sai do município onde a pessoa mora e aponta para o município onde ela se internou. Estão desenhados os caminhos com 60 internações ou mais. <b>Clique em um município</b> para ver só os caminhos dele, com os números.</span>`;
+    if (I.fluxo && sel != null) { const x = M[sel], sai = todos.filter(f => f.o === sel), ent = todos.filter(f => f.d === sel), lista = (l, prep, quem) => l.slice(0, 5).map(f => `${fmt(f.a)} ${prep} ${D.mun[quem(f)].n}`).join(", ") + (l.length > 5 ? " e outros" : "");
+      cx.innerHTML = `${ic("pino")}<span><b>${esc(x.n)}</b>: ${fmt(x.t)} internações de moradores em 12 meses, ${pct(x.t - somaA(sai), x.t)} no próprio município.${sai.length ? ` <b>Saem ${fmt(somaA(sai))}</b>: ${lista(sai, "para", f => f.d)}.` : ""}${ent.length ? ` <b>Recebe ${fmt(somaA(ent))}</b> de moradores de outros municípios do Acre: ${lista(ent, "de", f => f.o)}.` : ""}
+        <br><a href="#/municipio/${D.mun[sel].c}" style="text-decoration:underline">Abrir a página de ${esc(x.n)}</a> · <button id="rt-limpa">Ver todos os caminhos</button></span>`;
+      $("rt-limpa").onclick = () => { sel = null; mapa(); }; }
+    $("rt-mapa").querySelectorAll("a").forEach(a => a.onclick = ev => { if (!I.fluxo) return; ev.preventDefault(); const i = +a.querySelector("path").dataset.i; sel = sel === i ? null : i; $("rt-dica").style.display = "none"; mapa(); });
     const dica = $("rt-dica");
     $("rt-mapa").querySelectorAll("path[data-i]").forEach(p => { const x = M[+p.dataset.i];
       p.onmousemove = ev => { const v = I.v(x), dest = I.fluxo ? fluxos.filter(f => f.o === x.i).slice(0, 2).map(f => `${fmt(f.a)} em ${D.mun[f.d].n}`).join(" · ") : "";
@@ -1031,7 +1060,7 @@ function retrato() {
     </div>
     <section class="secao"><h2>O mapa das diferenças <small>escolha o que comparar entre os 22 municípios</small></h2>
       <div class="cartao"><div class="seg" id="rt-seg">${IND.map(x => `<button>${x.t}</button>`).join("")}</div>
-        <div id="rt-mapa" class="rt-mapa"></div><div id="rt-leg" class="rt-leg"></div><p class="fonte" id="rt-fonte"></p></div></section>
+        <div id="rt-mapa" class="rt-mapa"></div><div id="rt-sel" class="rt-sel"></div><div id="rt-leg" class="rt-leg"></div><p class="fonte" id="rt-fonte"></p></div></section>
     <section class="secao"><h2>De cada 10 moradores internados, quantos saem da região <small>${SIH_PER}</small></h2>
       <div class="grade g3">${regs.map(x => `<a class="cartao rt-reg" href="#/regioes"><h3>${x.r}${ic("seta")}</h3>${pessoas(x.n)}
         <p><b>${x.n ? x.n + " de cada 10" : "Menos de 1 em cada 10"}</b> (${pct(x.s, x.t)}) ${x.n <= 1 ? "se interna" : "se internam"} em hospital de outra região.</p>
@@ -1043,7 +1072,7 @@ function retrato() {
         <p><b>${fmt(F.mediana_espera_dias)} dias</b> de espera mediana, perto de ${dec1(meses)} meses. A média é maior, ${fmt(F.media_espera_dias)} dias, porque há pedidos muito antigos: o mais antigo espera há ${fmt(F.tempo_maximo_dias)} dias.</p>
         <p class="fonte">${ic("info")}<span>Fonte: SESACRE, Indicadores da Regulação, fila atualizada em ${quandoF} · consulta em ${dBR(F.consulta)}. Cada quadro é um mês de 30,4 dias. <a href="#/fila" style="text-decoration:underline">Ver a fila em detalhe</a></span></p></div></section>
     <div id="rt-dica" class="rt-dica" role="status"></div>`,
-    depois() { $("rt-seg").querySelectorAll("button").forEach((b, k) => b.onclick = () => { ind = k; mapa(); }); mapa(); } };
+    depois() { $("rt-seg").querySelectorAll("button").forEach((b, k) => b.onclick = () => { ind = k; sel = null; mapa(); }); mapa(); } };
 }
 function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmos dados das outras páginas
   const F = D.fila, quandoF = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/");
