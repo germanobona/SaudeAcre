@@ -129,7 +129,7 @@
   .pts { margin: 8px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 6px; } .pts li::marker { color: var(--text-3); }
   .pq { display: flex; flex-direction: column; gap: 6px; border-top: 4px solid var(--k); padding-top: 16px; transition: transform .12s, box-shadow .12s; }
   .pq:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(16, 32, 30, .1); }
-  .pq.fila { --k: var(--g4); } .pq.leitos { --k: var(--g3); } .pq.rede { --k: var(--g2); }
+  .pq.fila { --k: var(--g4); } .pq.leitos { --k: var(--g3); } .pq.rede { --k: var(--g2); } .pq.intern { --k: var(--g1); }
   .pq .perg { font-size: 15px; font-weight: 600; color: var(--text-2); }
   .pq .resp { font-size: 44px; font-weight: 720; letter-spacing: -.03em; line-height: 1.05; margin: 2px 0; }
   .pq .resp small { font-size: 16px; font-weight: 550; color: var(--text-2); letter-spacing: 0; }
@@ -364,6 +364,12 @@ const mesBR = c => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set
 E.forEach(e => { e.lt = D.leitos.u[e.cnes] || null; e.l = e.lt && e.lt.s[ULT]; }); // e.l = [existentes, SUS, UTI, UTI SUS] na última competência
 const somaL = (l, k = ULT) => l.reduce((a, e) => { const v = e.lt && e.lt.s[k]; if (v) v.forEach((x, i) => a[i] += x); return a; }, [0, 0, 0, 0]);
 const fonteLeitos = () => fonte(`Ministério da Saúde, Portal de Dados Abertos do SUS, conjunto Hospitais e Leitos (CNES), competência ${mesBR(LM[ULT])}, arquivo atualizado em 20/11/2026`);
+const SIH = D.sih, SIH_PER = mesBR(SIH.meses[0][0]) + " a " + mesBR(SIH.meses[SIH.meses.length - 1][0]);
+const SFL = SIH.fl.map(([m, cnes, hm, a, d, v, o]) => ({ m, cnes, hm, a, d, v, o })), SIH_T = SFL.reduce((s, x) => s + x.a, 0);
+const somaA = l => l.reduce((s, x) => s + x.a, 0);
+const fonteSih = (extra = "") => `<p class="fonte">${ic("info")}<span>Fonte: Ministério da Saúde, DATASUS, SIH/SUS, AIH reduzida (arquivos RDAC do Acre), competências de ${SIH_PER} · consulta em ${dBR(SIH.consulta)}${extra ? " · " + extra : ""}</span></p>`;
+const CID = { I: "Doenças infecciosas e parasitárias", II: "Neoplasias (tumores)", III: "Sangue e imunidade", IV: "Endócrinas, nutricionais e metabólicas", V: "Transtornos mentais e comportamentais", VI: "Sistema nervoso", VII: "Olho e anexos", VIII: "Ouvido", IX: "Aparelho circulatório", X: "Aparelho respiratório", XI: "Aparelho digestivo", XII: "Pele e tecido subcutâneo", XIII: "Sistema osteomuscular", XIV: "Aparelho geniturinário", XV: "Gravidez, parto e puerpério", XVI: "Afecções do período perinatal", XVII: "Malformações congênitas", XVIII: "Sintomas e achados anormais", XIX: "Lesões, envenenamentos e outras causas externas", XX: "Causas externas", XXI: "Contatos com serviços de saúde", XXII: "Códigos para propósitos especiais" };
+const UFN = { 11: "de Rondônia", 13: "do Amazonas", 51: "de Mato Grosso", 35: "de São Paulo" };
 const POR_CNES = Object.fromEntries(E.map(e => [e.cnes, e]));
 const ATIVOS = E.filter(e => !e.des);
 const POL = D.polig.map(aneis => aneis.map(a => a.map(([lon, lat]) => [lon * K, -lat])));
@@ -967,11 +973,19 @@ function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmo
       cx("leitos", "Quantos leitos o Acre tem?", fmt(L[0]), "", `${dec1(1e3 * L[0] / POP)} para cada mil habitantes, em ${fmt(comL.length)} hospitais. ${pct(L[1], L[0])} são leitos SUS.`, fLeitos, "#/leitos"),
       cx("leitos", "Onde há menos leitos por habitante?", dec1(menor.t), "por mil hab.", `${menor.r}. No ${maior.r} são ${dec1(maior.t)}. A conta usa a população de onde o hospital fica.`, fLeitos, "#/leitos"),
       cx("leitos", "Quantos leitos de UTI existem?", fmt(L[2]), "", `${fmt(maisUti.l[2])} ficam na região ${maisUti.r}.${semUti.length ? ` ${semUti.join(" e ")}: nenhum leito de UTI.` : ""}`, fLeitos, "#/leitos")])}
+    ${bloco("hospital", "Internações pelo SUS", SIH_PER + ": quem interna, onde e por quê", (() => {
+      const ac = SFL.filter(x => x.m >= 0), tAc = somaA(ac), sai = somaA(ac.filter(x => x.hm !== x.m)), rb = D.mun.findIndex(m => m.c === "1200401"), inter = ac.filter(x => x.m !== rb);
+      const semLocal = D.mun.map((m, i) => somaA(ac.filter(x => x.m === i && x.hm === i)) ? null : m.n).filter(Boolean), fora = SIH_T - tAc, c0 = SIH.cap[0], c1 = SIH.cap[1], c2 = SIH.cap[2];
+      const fS = `DATASUS, SIH/SUS, ${SIH_PER} · consulta em ${dBR(SIH.consulta)}`;
+      return [
+        cx("intern", "Quantas internações o SUS pagou em 12 meses?", fmt(SIH_T), "", `${fmt(tAc)} de moradores do Acre (${dec1(1e3 * tAc / POP)} para cada mil habitantes) e ${fmt(fora)} de moradores de outros estados. A unidade é a AIH, não a pessoa.`, fS + ` · IBGE ${D.popAno}`, "#/internacoes"),
+        cx("intern", "Quantos saem da própria cidade para se internar?", pct(sai, tAc), "", `Fora de Rio Branco, ${pct(somaA(inter.filter(x => x.hm !== x.m)), somaA(inter))}. ${semLocal.length ? `Sem nenhuma internação local: ${semLocal.join(", ")}.` : ""}`, fS, "#/internacoes"),
+        cx("intern", "O que mais leva à internação?", pct(c0[1], SIH_T), "", `${CID[c0[0]]}. Depois vêm ${CID[c1[0]].toLowerCase()} (${pct(c1[1], SIH_T)}) e ${CID[c2[0]].toLowerCase()} (${pct(c2[1], SIH_T)}).`, fS + " · capítulos da CID-10", "#/internacoes")]; })())}
     ${bloco("pino", "Rede de atendimento", "o que existe e quem gere", [
       cx("rede", "Quantas unidades públicas existem?", fmt(pub.length), "", `${fmt(pub.filter(e => e.ges === 0).length)} sob gestão do estado e ${fmt(pub.filter(e => e.ges === 1).length)} sob gestão dos municípios.`, fCnes, "#/rede"),
       cx("rede", "Quem gere os hospitais e a urgência?", fmt(hosp.filter(e => e.ges === 0).length), `de ${fmt(hosp.length)}`, `Estão sob gestão estadual; ${fmt(hosp.filter(e => e.ges === 1).length)} sob gestão municipal. Conta hospitais, prontos-socorros e pronto atendimentos, públicos ou não.`, fCnes, "#/rede?t=1&c=0,1,2"),
       cx("rede", "Quantas unidades de atenção básica?", fmt(pub.filter(e => e.g === 0).length), "", `Postos, unidades básicas e academias da saúde públicos: ${taxa(pub.filter(e => e.g === 0).length, POP)} para cada 10 mil habitantes.`, fCnes + ` · IBGE ${D.popAno}`, "#/rede?t=0")])}
-    <div class="aviso bloco">${ic("info")}<span>Cada número é calculado dos dados carregados neste painel e muda quando eles são atualizados. Ainda não há resposta aqui para produção de consultas e exames, ocupação de leitos, pessoal e orçamento: essas fontes não foram carregadas. Os limites de cada fonte estão em <a href="#/dados" style="text-decoration:underline">Dados e método</a>.</span></div>` };
+    <div class="aviso bloco">${ic("info")}<span>Cada número é calculado dos dados carregados neste painel e muda quando eles são atualizados. Ainda não há resposta aqui para consultas e exames realizados, ocupação de leitos, pessoal e orçamento: essas fontes não foram carregadas. Os limites de cada fonte estão em <a href="#/dados" style="text-decoration:underline">Dados e método</a>.</span></div>` };
 }
 
 function vRegioes() { // avaliação por região de saúde: as mesmas perguntas, respondidas para cada região e para o estado
@@ -980,6 +994,7 @@ function vRegioes() { // avaliação por região de saúde: as mesmas perguntas,
   const conta = (nome, ms) => { const A = ATIVOS.filter(e => ms.includes(e.m)), pub = A.filter(e => e.nat === 0), comL = A.filter(e => e.l && e.l[0] > 0), L = somaL(comL), pp = ms.reduce((a, i) => a + D.mun[i].p, 0);
     const fm = ms.filter(i => filaDe[D.mun[i].c]), fq = fm.reduce((a, i) => a + filaDe[D.mun[i].c].quantidade, 0);
     return { nome, ms, pp, ab: pub.filter(e => e.g === 0).length, hosp: A.filter(e => e.g === 1).length, L, nL: comL.length, semLeito: ms.filter(i => !comL.some(e => e.m === i)), semUti: !L[2],
+      ia: somaA(SFL.filter(x => ms.includes(x.m))), isai: somaA(SFL.filter(x => ms.includes(x.m) && D.mun[x.hm].r !== D.mun[x.m].r)),
       fm, fq, fpp: fm.reduce((a, i) => a + D.mun[i].p, 0), fe: fq ? fm.reduce((a, i) => a + filaDe[D.mun[i].c].quantidade * filaDe[D.mun[i].c].media_espera_dias, 0) / fq : null, semFila: ms.filter(i => !filaDe[D.mun[i].c]) }; };
   const R = D.regioes.map(r => conta(r, D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0))), AC = conta("Acre", D.mun.map((_, i) => i));
   // cada pergunta: valor numérico (para achar a posição menos favorável), texto e detalhe; pior = "min" | "max" | null
@@ -990,6 +1005,8 @@ function vRegioes() { // avaliação por região de saúde: as mesmas perguntas,
     ["Quantos leitos SUS para cada mil habitantes?", "", "min", x => 1e3 * x.L[1] / x.pp, x => dec1(1e3 * x.L[1] / x.pp), x => `${fmt(x.L[1])} leitos SUS`],
     ["Quantos leitos de UTI para cada 100 mil habitantes?", "", "min", x => 1e5 * x.L[2] / x.pp, x => x.L[2] ? dec1(1e5 * x.L[2] / x.pp) : "0", x => x.L[2] ? `${fmt(x.L[2])} leitos de UTI` : "nenhum leito de UTI"],
     ["Quantos municípios não têm hospital com leito?", "pela última competência de leitos", "max", x => x.semLeito.length / x.ms.length, x => `${x.semLeito.length} de ${x.ms.length}`, x => x === AC ? "" : x.semLeito.map(i => D.mun[i].n).join(", ") || "todos têm"],
+    ["Quantas internações SUS de moradores para cada mil habitantes?", "em 12 meses, " + SIH_PER, null, x => 1e3 * x.ia / x.pp, x => dec1(1e3 * x.ia / x.pp), x => `${fmt(x.ia)} internações`],
+    ["Quantos moradores internados saem da região?", "internações em hospital de outra região do Acre", "max", x => x.isai / x.ia, x => pct(x.isai, x.ia), x => `${fmt(x.isai)} internações`],
     ["Quantos pedidos na fila para cada mil habitantes?", "só municípios que a fonte publica", "max", x => 1e3 * x.fq / x.fpp, x => x.fq ? dec1(1e3 * x.fq / x.fpp) : "—", x => `${fmt(x.fq)} pedidos em ${x.fm.length} de ${x.ms.length} municípios`],
     ["Quanto tempo se espera na fila, em média?", "dias; média dos municípios publicados, ponderada pelos pedidos", "max", x => x.fe, x => x.fe == null ? "—" : fmt(Math.round(x.fe)), x => "dias"]];
   const piores = P.map(([, , dir, v]) => { if (!dir) return -1; const vs = R.map(v); const alvo = dir === "min" ? Math.min(...vs) : Math.max(...vs); return vs.filter(z => z === alvo).length === 1 ? vs.indexOf(alvo) : -1; });
@@ -1003,9 +1020,55 @@ function vRegioes() { // avaliação por região de saúde: as mesmas perguntas,
     <div class="titulo"><div><h1>Avaliação por região de saúde</h1><p>As mesmas perguntas, respondidas para cada uma das três regiões e para o estado. O destaque marca a região em posição menos favorável em cada pergunta.</p></div>
       <span class="selo-data">${ic("calendario")}Dados consultados em ${DATA}</span></div>
     <div class="cartao"><div class="rolavel"><table class="tabela comp"><thead><tr><th>Pergunta</th>${R.map(x => `<th class="d">${x.nome}</th>`).join("")}<th class="d">Acre</th></tr></thead><tbody>${linhas}</tbody></table></div>
-      ${fonte(`CNES (unidades, consulta em ${DATA}) · Portal de Dados Abertos do SUS (leitos de ${mesBR(LM[ULT])}) · SESACRE (fila atualizada em ${quandoF}, consulta em ${dBR(F.consulta)}) · ${fontePop()} · composição das regiões conferida no PRI da SESACRE`).replace(" · consulta em " + DATA + "</span>", "</span>")}</div>
+      ${fonte(`CNES (unidades, consulta em ${DATA}) · Portal de Dados Abertos do SUS (leitos de ${mesBR(LM[ULT])}) · SESACRE (fila atualizada em ${quandoF}, consulta em ${dBR(F.consulta)}) · DATASUS, SIH/SUS (internações de ${SIH_PER}, consulta em ${dBR(SIH.consulta)}) · ${fontePop()} · composição das regiões conferida no PRI da SESACRE`).replace(" · consulta em " + DATA + "</span>", "</span>")}</div>
     <section class="secao"><h2>O que chama atenção em cada região</h2><div class="grade g3">${cartoes}</div></section>
-    <div class="aviso bloco">${ic("info")}<span>Como ler: o destaque é uma decisão deste projeto, não uma classificação oficial; marca a região com menos estrutura por habitante ou mais espera. Leitos e unidades são contados onde ficam, não por onde mora quem usa: hospitais de Rio Branco atendem o estado inteiro. A fila soma só os ${F.municipios.length} municípios que a SESACRE publica (${pct(F.municipios.reduce((a, x) => a + x.quantidade, 0), F.total)} do total), agrupados pelas regiões do PRI e não pelo agrupamento da própria fonte, que põe Cruzeiro do Sul no Baixo Acre.</span></div>` };
+    <div class="aviso bloco">${ic("info")}<span>Como ler: o destaque é uma decisão deste projeto, não uma classificação oficial; marca a região com menos estrutura por habitante ou mais espera. Leitos e unidades são contados onde ficam, não por onde mora quem usa: hospitais de Rio Branco atendem o estado inteiro. As internações são contadas por onde a pessoa mora e não incluem quem se interna em outro estado. A fila soma só os ${F.municipios.length} municípios que a SESACRE publica (${pct(F.municipios.reduce((a, x) => a + x.quantidade, 0), F.total)} do total), agrupados pelas regiões do PRI e não pelo agrupamento da própria fonte, que põe Cruzeiro do Sul no Baixo Acre.</span></div>` };
+}
+function vInternacoes() { // BR-SIH: internações pagas pelo SUS, por onde a pessoa mora e onde se internou
+  const ac = SFL.filter(x => x.m >= 0), tAc = somaA(ac), fora = SIH_T - tAc, rb = D.mun.findIndex(m => m.c === "1200401");
+  const ob = SFL.reduce((s, x) => s + x.o, 0), dias = SFL.reduce((s, x) => s + x.d, 0), val = SFL.reduce((s, x) => s + x.v, 0), hosp = [...new Set(SFL.map(x => x.cnes))];
+  const ufs = Object.entries(SIH.uf).sort((a, b) => b[1] - a[1]);
+  const bq = (itens, max = Math.max(...itens.map(x => x.q))) => `<div class="bq">${itens.map(x => `<div title="${esc(x.n)}: ${fmt(x.q)}"><span class="rot">${esc(x.n)}</span><span class="trilho"><span class="fio" style="width:${100 * x.q / max}%"></span></span><span class="n">${fmt(x.q)}</span><span class="e">${x.e}</span></div>`).join("")}</div>`;
+  const matriz = D.regioes.map(r => { const l = ac.filter(x => D.mun[x.m].r === r), t = somaA(l);
+    return `<tr><td><b>${r}</b></td>${D.regioes.map(h => { const q = somaA(l.filter(x => D.mun[x.hm].r === h)); return `<td class="d">${fmt(q)}<br><small style="color:var(--text-3)">${pct(q, t)}</small></td>`; }).join("")}<td class="d">${fmt(t)}</td></tr>`; }).join("");
+  const muns = D.mun.map((m, i) => { const l = ac.filter(x => x.m === i), t = somaA(l); return { i, n: m.n, r: m.r, t, pm: 1e3 * t / m.p, pr: t ? 100 * somaA(l.filter(x => x.hm === i)) / t : 0, rb: i === rb ? -1 : t ? 100 * somaA(l.filter(x => x.hm === rb)) / t : 0, fr: t ? 100 * somaA(l.filter(x => D.mun[x.hm].r !== m.r)) / t : 0 }; });
+  const hs = hosp.map(c => { const l = SFL.filter(x => x.cnes === c), t = somaA(l), e = POR_CNES[c], hm = l[0].hm; return { c, n: e ? e.nome : "CNES " + c, mu: D.mun[hm].n, t, ex: 100 * somaA(l.filter(x => x.m !== hm)) / t, pm: l.reduce((s, x) => s + x.d, 0) / t, o: l.reduce((s, x) => s + x.o, 0) }; });
+  const p1 = v => v < 0 ? "—" : dec1(v) + "%";
+  return { html: `
+    <div class="titulo"><div><h1>Internações pelo SUS</h1><p>Quem se interna, em que hospital e por qual motivo. Cada registro é uma autorização de internação (AIH) paga pelo SUS em hospitais do Acre.</p></div>
+      <span class="selo-data">${ic("calendario")}${SIH_PER}</span></div>
+    <div class="grade g4">
+      ${kpi("hospital", "Internações", SIH_T, `R$ ${dec1(val / 1e6)} milhões pagos · R$ ${fmt(Math.round(val / SIH_T))} por internação`)}
+      ${kpi("pessoas", "De moradores do Acre", tAc, `${dec1(1e3 * tAc / POP)} para cada mil habitantes em 12 meses`)}
+      ${kpi("territorio", "De moradores de outros estados", fora, ufs.slice(0, 2).map(([u, q]) => `${fmt(q)} ${UFN[u] || "da UF " + u}`).join(" · "))}
+      ${kpi("leito", "Hospitais com internação", hosp.length, `permanência média de ${dec1(dias / SIH_T)} dias · ${fmt(ob)} óbitos (${pct(ob, SIH_T)})`)}
+    </div>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>De onde vem e para onde vai</h2><p style="color:var(--text-2);font-size:14px;margin-bottom:10px">Linhas: região onde a pessoa mora. Colunas: região do hospital.</p>
+        <div class="rolavel"><table class="tabela"><thead><tr><th>Mora em</th>${D.regioes.map(r => `<th class="d">Internou em<br>${r}</th>`).join("")}<th class="d">Total</th></tr></thead><tbody>${matriz}</tbody></table></div>
+        ${fonteSih("regiões do PRI da SESACRE")}</div>
+      <div class="cartao"><h2>Por mês de processamento</h2>${bq(SIH.meses.map(([c, q]) => ({ n: mesBR(c), q, e: "" })))}
+        ${fonteSih("o mês é o da competência em que a AIH foi processada, não o da internação")}</div>
+    </div>
+    <section class="secao"><h2>Por município de residência <small>clique no título da coluna para ordenar</small></h2><div class="cartao"><div id="tmun"></div>
+      ${fonteSih(fontePop())}</div></section>
+    <section class="secao"><h2>Por hospital</h2><div class="cartao"><div id="thosp"></div>${fonteSih("nomes do CNES")}</div></section>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Motivo da internação</h2>${bq(SIH.cap.slice(0, 12).map(([c, q]) => ({ n: CID[c] || c, q, e: pct(q, SIH_T) })))}
+        ${fonteSih("capítulo da CID-10 do diagnóstico principal; 12 maiores")}</div>
+      <div class="cartao"><h2>Como ler</h2><ul class="pts">
+        <li>A unidade é a AIH aprovada, não a pessoa: quem se interna duas vezes conta duas vezes.</li>
+        <li>Só entram internações pagas pelo SUS, em hospitais do Acre. Particulares e planos de saúde ficam fora.</li>
+        <li>Moradores do Acre internados em outros estados não aparecem: esses registros estão nos arquivos dos outros estados, ainda não carregados.</li>
+        <li>O painel guarda só somas por município, hospital e mês. Nenhum registro individual é publicado.</li>
+        <li>Os números ainda não foram comparados com o TabNet do DATASUS.</li></ul></div>
+    </div>`,
+    depois() {
+      tabelaOrd($("tmun"), muns, [{ t: "Município", v: x => x.n, txt: 1 }, { t: "Região", v: x => x.r, txt: 1, f: esc }, { t: "Internações", v: x => x.t, f: fmt }, { t: "Por mil hab.", v: x => x.pm, f: dec1 },
+        { t: "No próprio município", v: x => x.pr, f: p1 }, { t: "Em Rio Branco", v: x => x.rb, f: p1 }, { t: "Fora da região", v: x => x.fr, f: p1 }], x => "#/municipio/" + D.mun[x.i].c);
+      tabelaOrd($("thosp"), hs.sort((a, b) => b.t - a.t), [{ t: "Hospital", v: x => x.n, txt: 1 }, { t: "Município", v: x => x.mu, txt: 1, f: esc }, { t: "Internações", v: x => x.t, f: fmt },
+        { t: "De outro município ou estado", v: x => x.ex, f: p1 }, { t: "Permanência média (dias)", v: x => x.pm, f: dec1 }, { t: "Óbitos", v: x => x.o, f: fmt }], x => "#/unidade/" + x.c);
+    } };
 }
 function vFila() {
   const F = D.fila, T = F.total, quando = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/") + ", " + F.atualizado_na_fonte.slice(11);
@@ -1079,6 +1142,7 @@ function vDados() {
       ${linha("Mapa de fundo", "OpenStreetMap, servido por OpenFreeMap; biblioteca MapLibre GL", "Ruas, rios e nomes de lugares sob os pontos (carregado pela internet a cada visita)", "—", "ao abrir")}
       ${linha("Nominatim", "OpenStreetMap, serviço de geocodificação Nominatim", "Ponto de estabelecimentos com coordenada ausente ou inválida", fmt(c(e => e.f === 1 || e.f === 2)) + " pontos", DATA)}
       ${linha("RB-GEO", `Prefeitura de Rio Branco, RBGeo, camada de localização de USF e URAP<br><a href="https://rbgeo.riobranco.ac.gov.br/" target="_blank" rel="noopener" style="text-decoration:underline">rbgeo.riobranco.ac.gov.br</a>`, "Ponto de unidades básicas de Rio Branco cuja coordenada do cadastro é inválida ou fica a mais de 4 km (59 pontos conferidos; a fonte não informa data)", fmt(c(e => e.f === 3)) + " pontos adotados", DATA)}
+      ${linha("BR-SIH", `Ministério da Saúde, DATASUS, SIH/SUS, AIH reduzida<br><a href="https://datasus.saude.gov.br/transferencia-de-arquivos/" target="_blank" rel="noopener" style="text-decoration:underline">datasus.saude.gov.br</a> (arquivos RDAC do Acre)`, "Página Internações e perguntas de fluxo entre regiões. Só agregados por mês, município de residência e hospital, e por capítulo da CID-10. Competências de " + SIH_PER, fmt(SIH_T) + " AIH<br>12 arquivos", dBR(SIH.consulta))}
       ${linha("AC-FILA", `SESACRE, indicadores da fila de regulação<br><a href="https://observatorio.saude.ac.gov.br/fila-regulacao/indicadores/" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>`, "Página Fila de regulação: totais, movimentação e quebras por município (15 maiores), regional, risco, procedimento (15 maiores), sexo, idade e mês. Atualizado na fonte em 01/12/2026, 03:00", "1 retrato<br>71 quebras<br>15 movimentos", dBR(D.fila.consulta))}
       </tbody></table></div></div>
     <div class="grade g2 bloco">
@@ -1121,7 +1185,7 @@ function vDados() {
 const vNada = () => ({ html: `<div class="cartao"><div class="vazio">Página não encontrada. <a href="#/" style="text-decoration:underline">Voltar ao início</a></div></div>` });
 
 /* ---------- navegação ---------- */
-const SECOES = [["/", "Respostas", "grafico"], ["/regioes", "Regiões", "territorio"], ["/fila", "Fila de espera", "relogio"], ["/panorama", "Estrutura", "pino"], ["/dados", "Fontes", "base"]];
+const SECOES = [["/", "Respostas", "grafico"], ["/regioes", "Regiões", "territorio"], ["/fila", "Fila de espera", "relogio"], ["/internacoes", "Internações", "hospital"], ["/panorama", "Estrutura", "pino"], ["/dados", "Fontes", "base"]];
 const ESTRUTURA = [["panorama", "Panorama"], ["rede", "Unidades e mapa"], ["leitos", "Leitos"], ["municipios", "Municípios"]];
 $("nav").innerHTML = SECOES.map(([h, t, i]) => `<a href="#${h}" data-h="${h}">${ic(i)}${t}</a>`).join("");
 $("pe-data").textContent = DATA;
@@ -1130,7 +1194,7 @@ function rota() {
   const [cam, qs] = (location.hash.slice(1) || "/").split("?"), p = cam.split("/").filter(Boolean), q = new URLSearchParams(qs || "");
   mapas.forEach(m => m.destruir()); mapas = [];
   const v = !p.length || p[0] === "resumo" ? vResumo() : p[0] === "panorama" ? vGeral() : p[0] === "regioes" ? vRegioes() : p[0] === "rede" ? vRede(q) : p[0] === "municipios" ? vMunicipios(q) : p[0] === "municipio" ? vMunicipio(p[1])
-    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
+    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "internacoes" ? vInternacoes() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
   const sub = p[0] === "unidade" ? "rede" : p[0] === "municipio" ? "municipios" : p[0], naEstrutura = ESTRUTURA.some(([h]) => h === sub);
   $("app").innerHTML = (naEstrutura ? `<div class="subnav" aria-label="Estrutura">${ESTRUTURA.map(([h, t]) => `<a href="#/${h}" class="${h === sub ? "on" : ""}">${t}</a>`).join("")}</div>` : "") + v.html; window.scrollTo(0, 0); v.depois && v.depois();
   const ativa = !p.length || p[0] === "resumo" ? "/" : naEstrutura ? "/panorama" : "/" + p[0];

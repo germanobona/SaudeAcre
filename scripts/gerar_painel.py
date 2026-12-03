@@ -87,7 +87,22 @@ for x in linhas:
     u["d"] = [num(x, f"UTI_{k}_EXIST") for k in ("ADULTO", "PEDIATRICO", "NEONATAL", "QUEIMADO", "CORONARIANA")]
 pop = json.load(open(D / "populacao_ac_ibge.json"))["series"]
 fila = json.load(open(D / "fila_regulacao_2026-12-03.json"))  # AC-FILA: agregados publicados pela SESACRE
-dados = {"retrato": RETRATO, "fila": {k: v for k, v in fila.items() if k not in ("metodo", "sha256_html")}, "fora": fora, "leitos": {"meses": meses, "u": leitos}, "popAno": pop["estimativa"]["ano"], "censoAno": pop["censo"]["ano"],
+# BR-SIH: agregados de dados/sih_ac_agregado.json (scripts/agrega_sih.py). Para o painel, soma os 12 meses por residência e hospital.
+sih_b = json.load(open(D / "sih_ac_agregado.json"))
+fl, por_mes, uf_res = {}, {}, {}
+for comp, res, cnes, mov, aih, dias, valor, ob in sih_b["fluxo"]:
+    por_mes[comp] = por_mes.get(comp, 0) + aih
+    if res not in idx6:
+        uf_res[res[:2]] = uf_res.get(res[:2], 0) + aih
+    k = (idx6.get(res, -1), cnes, idx6[mov])
+    v = fl.setdefault(k, [0, 0, 0.0, 0])
+    v[0] += aih; v[1] += dias; v[2] += valor; v[3] += ob
+cap = {}
+for res, c, aih, ob in sih_b["capitulo"]:
+    v = cap.setdefault(c, [0, 0]); v[0] += aih; v[1] += ob
+sih = {"consulta": sih_b["consulta"], "meses": sorted(por_mes.items()), "uf": uf_res,
+       "fl": [[*k, v[0], v[1], round(v[2]), v[3]] for k, v in sorted(fl.items())], "cap": sorted(([c, *v] for c, v in cap.items()), key=lambda x: -x[1])}
+dados = {"retrato": RETRATO, "sih": sih, "fila": {k: v for k, v in fila.items() if k not in ("metodo", "sha256_html")}, "fora": fora, "leitos": {"meses": meses, "u": leitos}, "popAno": pop["estimativa"]["ano"], "censoAno": pop["censo"]["ano"],
          "mun": [{"n": m["nome"], "r": reg_de[c], "c": c, "p": pop["estimativa"]["municipios"][c], "pc": pop["censo"]["municipios"][c]} for m, c in zip(mun, cod)],
          "polig": polig, "pontos": pontos, "regioes": list(REGIOES), "tipos": tipos, "grupos": [g for g, _ in GRUPOS]}
 html = (RAIZ / "scripts" / "painel_modelo.html").read_text(encoding="utf-8").replace(
