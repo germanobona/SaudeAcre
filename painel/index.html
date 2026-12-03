@@ -117,6 +117,17 @@
   .mov { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; } .mov b { display: block; font-size: 22px; font-weight: 680; letter-spacing: -.02em; } .mov span { color: var(--text-2); font-size: 12.5px; }
   .tabela.mini { font-size: 13px; }
   @media (max-width: 520px) { .bq > div { grid-template-columns: minmax(0, 8rem) minmax(24px, 1fr) 4.2rem 3.6rem; gap: 6px; font-size: 13px; } }
+  .pq { display: flex; flex-direction: column; gap: 6px; border-top: 4px solid var(--k); padding-top: 16px; transition: transform .12s, box-shadow .12s; }
+  .pq:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(16, 32, 30, .1); }
+  .pq.fila { --k: var(--g4); } .pq.leitos { --k: var(--g3); } .pq.rede { --k: var(--g2); }
+  .pq .perg { font-size: 15px; font-weight: 600; color: var(--text-2); }
+  .pq .resp { font-size: 44px; font-weight: 720; letter-spacing: -.03em; line-height: 1.05; margin: 2px 0; }
+  .pq .resp small { font-size: 16px; font-weight: 550; color: var(--text-2); letter-spacing: 0; }
+  .pq .leit { font-size: 14px; color: var(--text); flex: 1; }
+  .pq .orig { display: flex; gap: 6px; font-size: 11.5px; color: var(--text-3); margin-top: 8px; align-items: flex-start; } .pq .orig .ic { width: 13px; height: 13px; margin-top: 1px; }
+  .secao h2 > .ic { width: 18px; height: 18px; vertical-align: -3px; color: var(--text-2); }
+  @media (max-width: 520px) { .pq .resp { font-size: 36px; } }
+  @media (prefers-reduced-motion: reduce) { .pq { transition: none; } .pq:hover { transform: none; } }
   .modocor { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; margin-left: 6px; }
   .modocor button { font: inherit; font-size: 13px; font-weight: 550; border: 0; background: transparent; color: var(--text-2); padding: 7px 10px; cursor: pointer; }
   .modocor button.on { background: var(--brand-soft); color: var(--brand-text); }
@@ -230,10 +241,12 @@
   footer { max-width: 1200px; margin: 0 auto; padding: 18px 20px 40px; color: var(--text-3); font-size: 13px; border-top: 1px solid var(--line); }
   footer a { text-decoration: underline; text-underline-offset: 2px; }
 
-  @media (max-width: 960px) {
+  @media (max-width: 1240px) {
     .topo { height: auto; flex-wrap: wrap; padding: 10px 16px 0; gap: 10px 12px; }
     nav { order: 3; width: 100%; overflow-x: auto; height: 42px; margin: 0 -16px; padding: 0 8px; width: calc(100% + 32px); }
     .busca { flex: 1 1 120px; margin-left: 0; }
+  }
+  @media (max-width: 960px) {
     .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .g3, .g2, .rede { grid-template-columns: minmax(0, 1fr); }
     .painel-lado { height: auto; min-height: 0; order: 2; }
@@ -927,6 +940,39 @@ function vLeitos() {
       { t: "Leitos", v: e => e.l[0], f: fmt }, { t: "Leitos SUS", v: e => e.l[1], f: fmt }, { t: "UTI", v: e => e.l[2], f: fmt }, { t: "UTI SUS", v: e => e.l[3], f: fmt }], e => "#/unidade/" + e.cnes); } };
 }
 
+function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmos dados das outras páginas
+  const F = D.fila, quandoF = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/");
+  const pub = ATIVOS.filter(e => e.nat === 0), hosp = ATIVOS.filter(e => e.g === 1), comL = ATIVOS.filter(e => e.l), L = somaL(comL);
+  const regs = D.regioes.map(r => { const ms = D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0), l = somaL(comL.filter(e => ms.includes(e.m))), pp = ms.reduce((a, i) => a + D.mun[i].p, 0);
+    return { r, l, pp, t: 1e3 * l[0] / pp }; });
+  const menor = [...regs].sort((a, b) => a.t - b.t)[0], maior = [...regs].sort((a, b) => b.t - a.t)[0], semUti = regs.filter(x => !x.l[2]).map(x => x.r), maisUti = [...regs].sort((a, b) => b.l[2] - a.l[2])[0];
+  const proc = [...F.procedimentos].sort((a, b) => b.quantidade - a.quantidade)[0], lento = [...F.procedimentos].sort((a, b) => b.media_espera_dias - a.media_espera_dias)[0];
+  const faixa = [...F.faixa].sort((a, b) => b.media_espera_dias - a.media_espera_dias)[0], mes = F.movimentacao.mes;
+  const baixa = s => s.charAt(0) + s.slice(1).toLowerCase();
+  const fCnes = `CNES · consulta em ${DATA}`, fLeitos = `Portal de Dados Abertos do SUS, leitos de ${mesBR(LM[ULT])} · IBGE ${D.popAno}`, fFila = `SESACRE, fila atualizada em ${quandoF} · consulta em ${dBR(F.consulta)}`;
+  const cx = (tema, perg, val, un, leitura, fonteTx, href) => `<a class="cartao pq ${tema}" href="${href}"><div class="perg">${perg}</div><div class="resp num">${val}${un ? ` <small>${un}</small>` : ""}</div><div class="leit">${leitura}</div><div class="orig">${ic("info")}<span>${fonteTx}</span></div></a>`;
+  const bloco = (icone, tit, sub, caixas) => `<section class="secao"><h2>${ic(icone)} ${tit} <small>${sub}</small></h2><div class="grade g3">${caixas.join("")}</div></section>`;
+  return { html: `
+    <div class="titulo"><div><h1>Resumo para gestores</h1><p>As perguntas mais diretas sobre a saúde no Acre e a resposta que os dados oficiais dão hoje. Clique em uma caixa para ver o detalhe.</p></div>
+      <span class="selo-data">${ic("calendario")}Dados consultados em ${DATA}</span></div>
+    ${bloco("relogio", "Fila de regulação", "quem espera, quanto e por quê", [
+      cx("fila", "Quantos pedidos aguardam na fila?", fmt(F.total), "", `${taxa(F.total, POP, 1e3)} registros para cada mil habitantes. A unidade é o pedido, não a pessoa.`, fFila, "#/fila"),
+      cx("fila", "Quanto tempo se espera?", fmt(F.mediana_espera_dias), "dias", `É a mediana: metade dos pedidos espera mais que isso. A média é de ${fmt(F.media_espera_dias)} dias.`, fFila, "#/fila"),
+      cx("fila", "A fila cresceu no último mês?", (mes.saldo > 0 ? "+" : mes.saldo < 0 ? "−" : "") + fmt(Math.abs(mes.saldo)), "", `${mes.saldo < 0 ? "Diminuiu" : "Cresceu"}: entraram ${fmt(mes.entraram)} pedidos e saíram ${fmt(mes.sairam)}. A fonte não diz se a saída foi atendimento ou cancelamento.`, fFila, "#/fila"),
+      cx("fila", "O que mais pesa na fila?", pct(proc.quantidade, F.total), "", `${baixa(proc.descricao_procedimento)}: ${fmt(proc.quantidade)} pedidos.`, fFila, "#/fila"),
+      cx("fila", "Quem espera mais?", fmt(Math.round(faixa.media_espera_dias)), "dias", `Espera média na faixa de ${faixa.faixa_etaria.toLowerCase()}, a maior entre as idades (${fmt(faixa.quantidade)} pedidos).`, fFila, "#/fila"),
+      cx("fila", "Qual procedimento demora mais?", fmt(Math.round(lento.media_espera_dias)), "dias", `${baixa(lento.descricao_procedimento)}, entre os 15 procedimentos com mais pedidos (${fmt(lento.quantidade)}).`, fFila, "#/fila")])}
+    ${bloco("leito", "Leitos", "capacidade de internação", [
+      cx("leitos", "Quantos leitos o Acre tem?", fmt(L[0]), "", `${dec1(1e3 * L[0] / POP)} para cada mil habitantes, em ${fmt(comL.length)} hospitais. ${pct(L[1], L[0])} são leitos SUS.`, fLeitos, "#/leitos"),
+      cx("leitos", "Onde há menos leitos por habitante?", dec1(menor.t), "por mil hab.", `${menor.r}. No ${maior.r} são ${dec1(maior.t)}. A conta usa a população de onde o hospital fica.`, fLeitos, "#/leitos"),
+      cx("leitos", "Quantos leitos de UTI existem?", fmt(L[2]), "", `${fmt(maisUti.l[2])} ficam na região ${maisUti.r}.${semUti.length ? ` ${semUti.join(" e ")}: nenhum leito de UTI.` : ""}`, fLeitos, "#/leitos")])}
+    ${bloco("pino", "Rede de atendimento", "o que existe e quem gere", [
+      cx("rede", "Quantas unidades públicas existem?", fmt(pub.length), "", `${fmt(pub.filter(e => e.ges === 0).length)} sob gestão do estado e ${fmt(pub.filter(e => e.ges === 1).length)} sob gestão dos municípios.`, fCnes, "#/rede"),
+      cx("rede", "Quem gere os hospitais e a urgência?", fmt(hosp.filter(e => e.ges === 0).length), `de ${fmt(hosp.length)}`, `Estão sob gestão estadual; ${fmt(hosp.filter(e => e.ges === 1).length)} sob gestão municipal. Conta hospitais, prontos-socorros e pronto atendimentos, públicos ou não.`, fCnes, "#/rede?t=1&c=0,1,2"),
+      cx("rede", "Quantas unidades de atenção básica?", fmt(pub.filter(e => e.g === 0).length), "", `Postos, unidades básicas e academias da saúde públicos: ${taxa(pub.filter(e => e.g === 0).length, POP)} para cada 10 mil habitantes.`, fCnes + ` · IBGE ${D.popAno}`, "#/rede?t=0")])}
+    <div class="aviso bloco">${ic("info")}<span>Cada número é calculado dos dados carregados neste painel e muda quando eles são atualizados. Ainda não há resposta aqui para produção de consultas e exames, ocupação de leitos, pessoal e orçamento: essas fontes não foram carregadas. Os limites de cada fonte estão em <a href="#/dados" style="text-decoration:underline">Dados e método</a>.</span></div>` };
+}
+
 function vFila() {
   const F = D.fila, T = F.total, quando = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/") + ", " + F.atualizado_na_fonte.slice(11);
   const fonteF = (extra = "") => `<p class="fonte">${ic("info")}<span>Fonte: SESACRE, Observatório em Saúde, Indicadores da Regulação (<a href="${F.url}" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>) · atualizado na fonte em ${quando} · consulta em ${dBR(F.consulta)}${extra ? " · " + extra : ""}</span></p>`;
@@ -1041,7 +1087,7 @@ function vDados() {
 const vNada = () => ({ html: `<div class="cartao"><div class="vazio">Página não encontrada. <a href="#/" style="text-decoration:underline">Voltar à visão geral</a></div></div>` });
 
 /* ---------- navegação ---------- */
-const SECOES = [["/", "Visão geral", "grade"], ["/rede", "Rede", "pino"], ["/municipios", "Municípios", "territorio"], ["/leitos", "Leitos", "leito"], ["/fila", "Fila", "relogio"], ["/dados", "Dados e método", "base"]];
+const SECOES = [["/", "Visão geral", "grade"], ["/resumo", "Resumo", "grafico"], ["/rede", "Rede", "pino"], ["/municipios", "Municípios", "territorio"], ["/leitos", "Leitos", "leito"], ["/fila", "Fila", "relogio"], ["/dados", "Dados e método", "base"]];
 $("nav").innerHTML = SECOES.map(([h, t, i]) => `<a href="#${h}" data-h="${h}">${ic(i)}${t}</a>`).join("");
 $("pe-data").textContent = DATA;
 
@@ -1049,7 +1095,7 @@ function rota() {
   const [cam, qs] = (location.hash.slice(1) || "/").split("?"), p = cam.split("/").filter(Boolean), q = new URLSearchParams(qs || "");
   mapas.forEach(m => m.destruir()); mapas = [];
   const v = !p.length ? vGeral() : p[0] === "rede" ? vRede(q) : p[0] === "municipios" ? vMunicipios(q) : p[0] === "municipio" ? vMunicipio(p[1])
-    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
+    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "resumo" ? vResumo() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
   $("app").innerHTML = v.html; window.scrollTo(0, 0); v.depois && v.depois();
   const ativa = !p.length ? "/" : p[0] === "unidade" ? "/rede" : p[0] === "municipio" ? "/municipios" : "/" + p[0];
   $("nav").querySelectorAll("a").forEach(a => a.classList.toggle("ativo", a.dataset.h === ativa));
