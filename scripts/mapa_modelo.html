@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede de saúde do Acre — painel</title>
+<style>
+  :root {
+    --surface: #ffffff; --land: #eef0f2; --land-off: #f7f8f9; --border: #b9bfc6;
+    --text: #1c1f23; --text-2: #5d6670; --line: #dfe3e7;
+    --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #191919; --land: #262a2e; --land-off: #1f2123; --border: #4a5057;
+      --text: #efefef; --text-2: #9c9c9c; --line: #33373b;
+      --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 32px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: var(--text-2); margin: 0 0 14px; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; margin-bottom: 12px; }
+  .barra label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-2); }
+  select, button { font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+                   border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+  button { cursor: pointer; min-width: 32px; }
+  #cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .cartao { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .cartao .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .cartao .r { color: var(--text-2); font-size: 12px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; align-items: center; }
+  .legenda label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .ponto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .ponto.oco { background: transparent !important; border: 2px solid var(--text-2); }
+  .num { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .sep { width: 1px; height: 18px; background: var(--line); }
+  #quadro { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 58vh; min-height: 380px; cursor: grab; touch-action: none; }
+  canvas.arrasta { cursor: grabbing; }
+  #zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+  #dica { position: absolute; pointer-events: none; display: none; max-width: 320px; padding: 8px 10px;
+          background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+          box-shadow: 0 2px 10px rgba(0,0,0,.18); font-size: 13px; }
+  #dica b { display: block; }
+  #dica .l { display: flex; gap: 6px; align-items: center; }
+  .nota { color: var(--text-2); font-size: 13px; margin: 10px 0 0; }
+  h2 { font-size: 15px; margin: 22px 0 4px; }
+  .rolagem { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+  tfoot td { font-weight: 600; border-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rede de saúde do Acre</h1>
+  <p class="sub">Estabelecimentos do cadastro CNES · retrato de 03/12/2026</p>
+
+  <div class="barra">
+    <label>Região de saúde <select id="fRegiao"><option value="">Todas</option></select></label>
+    <label>Tipo de unidade <select id="fTipo"><option value="">Todos</option></select></label>
+    <label>Situação no cadastro
+      <select id="fSit">
+        <option value="0">Sem registro de desabilitação</option>
+        <option value="1">Com registro de desabilitação</option>
+        <option value="">Todos</option>
+      </select>
+    </label>
+    <label>Atendimento ambulatorial SUS
+      <select id="fSus"><option value="">Todos</option><option value="1">Sim</option><option value="0">Não</option></select>
+    </label>
+  </div>
+
+  <div id="cartoes"></div>
+
+  <div class="legenda" id="legenda"></div>
+
+  <div id="quadro">
+    <canvas id="mapa" aria-label="Mapa dos estabelecimentos de saúde do Acre por município"></canvas>
+    <div id="zoom">
+      <button id="mais" title="Aproximar" aria-label="Aproximar">+</button>
+      <button id="menos" title="Afastar" aria-label="Afastar">−</button>
+      <button id="tudo" title="Ver tudo" aria-label="Ver tudo">⤢</button>
+    </div>
+    <div id="dica"></div>
+  </div>
+
+  <p class="nota">Arraste para mover; use a roda do mouse ou os botões para aproximar. Vários estabelecimentos podem
+  compartilhar o mesmo ponto (mesmo endereço). Ponto vazado = localização obtida pelo endereço, não pela coordenada
+  do cadastro; no nível da rua, o ponto representa a via, não o imóvel.</p>
+
+  <h2>Estabelecimentos por município</h2>
+  <p class="nota" style="margin-top:0">Segue os filtros acima. “Sem ponto” são estabelecimentos que não aparecem no mapa.</p>
+  <div class="rolagem"><table id="tabela"></table></div>
+
+  <p class="nota"><b>Como ler.</b> Cada registro é um estabelecimento do CNES, que é um cadastro administrativo:
+  inclui consultórios particulares, farmácias, ambulâncias e setores de gestão, e pode estar desatualizado.
+  “Com registro de desabilitação” são os que trazem um código de motivo de desabilitação; o significado de cada
+  código ainda não foi conferido. “Atendimento ambulatorial SUS” é o campo de mesmo nome do cadastro e não cobre
+  atendimento hospitalar. Os grupos de tipo de unidade e de natureza jurídica são agrupamentos deste painel,
+  feitos a partir dos códigos oficiais.</p>
+  <p class="nota"><b>Fontes.</b> CNES, API de dados abertos do Ministério da Saúde (UF 12, consulta em 03/12/2026);
+  limites municipais do IBGE; geocodificação por endereço no Nominatim/OpenStreetMap; regiões de saúde conforme
+  o Plano Estadual de Saúde e o PRI.</p>
+</main>
+
+<script>
+const D = /*DADOS*/null;
+const NAT = ["Administração pública", "Empresa privada", "Sem fins lucrativos e outras", "Pessoa física"];
+const ORIGEM = ["coordenada do cadastro", "geocodificado pelo endereço (número)", "geocodificado pelo endereço (rua)"];
+const K = Math.cos(9 * Math.PI / 180);
+const cv = document.getElementById("mapa"), cx = cv.getContext("2d"), dica = document.getElementById("dica");
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+const fmt = n => n.toLocaleString("pt-BR");
+
+const E = D.pontos.map(p => ({ tem: p[2] >= 0, x: p[0] * K, y: -p[1], f: p[2], m: p[3], cnes: p[4], nome: p[5] || "(sem nome)",
+                               tipo: D.tipos[p[6]][0], g: D.tipos[p[6]][1], nat: p[7], des: p[8], sus: p[9] }));
+const POL = D.polig.map(aneis => aneis.map(a => a.map(([lon, lat]) => [lon * K, -lat])));
+const CAIXA = POL.map(aneis => { let b = [1e9, 1e9, -1e9, -1e9];
+  for (const a of aneis) for (const [x, y] of a) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+  return b; });
+const CENTRO = POL.map(aneis => { // centroide de área do maior anel
+  let melhor = [0, 0, 0];
+  for (const a of aneis) { let A = 0, X = 0, Y = 0;
+    for (let i = 0, j = a.length - 1; i < a.length; j = i++) { const k = a[j][0] * a[i][1] - a[i][0] * a[j][1]; A += k; X += (a[j][0] + a[i][0]) * k; Y += (a[j][1] + a[i][1]) * k; }
+    if (Math.abs(A) > Math.abs(melhor[2])) melhor = [X / (3 * A), Y / (3 * A), A]; }
+  return melhor; });
+
+const filtro = { regiao: "", tipo: "", sit: "0", sus: "" };
+let natAtiva = [true, true, true, true], comGeo = true, v = { s: 1, tx: 0, ty: 0 }, W = 0, H = 0, sel = [];
+const naRegiao = m => !filtro.regiao || D.mun[m].r === filtro.regiao;
+// filtros de conteúdo (valem para cartões, tabela e mapa)
+const passa = e => naRegiao(e.m) && (filtro.tipo === "" || e.g === +filtro.tipo) && (filtro.sit === "" || e.des === +filtro.sit) &&
+                   (filtro.sus === "" || e.sus === +filtro.sus) && natAtiva[e.nat];
+const noMapa = e => e.tem && (comGeo || e.f === 0);
+
+function recalcular() { sel = E.filter(passa); cartoes(); legendaContagens(); tabela(); desenhar(); }
+
+function cartoes() {
+  const n = sel.length, conta = f => sel.filter(f).length;
+  const itens = [
+    [n, "Estabelecimentos", "no recorte dos filtros"],
+    [conta(e => e.g === 0), "Atenção básica", "postos, UBS e academias da saúde"],
+    [conta(e => e.g === 1), "Hospitais e urgência", "hospitais, unidades mistas e pronto atendimento"],
+    [conta(e => e.sus), "Atendimento ambulatorial SUS", "campo do cadastro marcado como sim"],
+    [conta(e => !e.tem), "Sem ponto no mapa", n ? (100 * conta(e => e.tem) / n).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "% localizados" : "—"],
+  ];
+  $("cartoes").replaceChildren(...itens.map(([val, rot, det]) => {
+    const c = el("div", null, "cartao"); c.append(el("div", rot), el("div", fmt(val), "v"), el("div", det, "r")); return c; }));
+}
+
+function tabela() {
+  const cols = ["Total", "Atenção básica", "Hospitais e urgência", "Clínicas e policlínicas", "Consultórios isolados", "Farmácias", "Demais tipos", "Sem ponto"];
+  const linha = lista => { const g = k => lista.filter(e => e.g === k).length, t = lista.length;
+    return [t, g(0), g(1), g(2), g(3), g(5), t - g(0) - g(1) - g(2) - g(3) - g(5), lista.filter(e => !e.tem).length]; };
+  const t = $("tabela"), cab = el("tr"); t.replaceChildren();
+  ["Município", ...cols].forEach(h => cab.append(el("th", h)));
+  const corpo = el("tbody"); t.append(el("thead")); t.firstChild.append(cab); t.append(corpo);
+  D.mun.forEach((m, i) => { if (!naRegiao(i)) return;
+    const tr = el("tr"); tr.append(el("td", m.n)); linha(sel.filter(e => e.m === i)).forEach(x => tr.append(el("td", fmt(x)))); corpo.append(tr); });
+  const pe = el("tr"); pe.append(el("td", "Total")); linha(sel).forEach(x => pe.append(el("td", fmt(x))));
+  t.append(el("tfoot")); t.lastChild.append(pe);
+}
+
+function enquadrar() {
+  let b = [1e9, 1e9, -1e9, -1e9];
+  CAIXA.forEach((c, m) => { if (naRegiao(m)) b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[2]), Math.max(b[3], c[3])]; });
+  const pad = 24;
+  v.s = Math.min((W - 2 * pad) / (b[2] - b[0]), (H - 2 * pad) / (b[3] - b[1]));
+  v.tx = (W - (b[0] + b[2]) * v.s) / 2; v.ty = (H - (b[1] + b[3]) * v.s) / 2;
+  desenhar();
+}
+
+function desenhar() {
+  if (!W) return;
+  const r = devicePixelRatio || 1;
+  cx.setTransform(r, 0, 0, r, 0, 0);
+  cx.clearRect(0, 0, W, H);
+  const cores = [0, 1, 2, 3].map(i => css("--s" + i)), sup = css("--surface");
+  POL.forEach((aneis, m) => {
+    cx.beginPath();
+    for (const a of aneis) { a.forEach(([x, y], i) => cx[i ? "lineTo" : "moveTo"](x * v.s + v.tx, y * v.s + v.ty)); cx.closePath(); }
+    cx.fillStyle = css(naRegiao(m) ? "--land" : "--land-off"); cx.fill("evenodd");
+    cx.strokeStyle = css("--border"); cx.lineWidth = 1; cx.stroke();
+  });
+  cx.font = "12px system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
+  const postos = [];
+  CENTRO.forEach(([gx, gy], m) => {
+    if (!naRegiao(m)) return;
+    const nome = D.mun[m].n, w = cx.measureText(nome).width, x = gx * v.s + v.tx, y = gy * v.s + v.ty;
+    if ((CAIXA[m][2] - CAIXA[m][0]) * v.s < w + 12) return;
+    if (postos.some(o => Math.abs(o.x - x) < (o.w + w) / 2 + 6 && Math.abs(o.y - y) < 16)) return;
+    postos.push({ x, y, w });
+    cx.fillStyle = css("--text-2"); cx.fillText(nome, x, y);
+  });
+  for (const nat of [3, 1, 2, 0]) for (const e of sel) {
+    if (e.nat !== nat || !noMapa(e)) continue;
+    const x = e.x * v.s + v.tx, y = e.y * v.s + v.ty;
+    if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
+    cx.beginPath();
+    if (e.f === 0) { cx.arc(x, y, 4, 0, 6.2832); cx.fillStyle = cores[nat]; cx.fill(); cx.strokeStyle = sup; cx.lineWidth = 1; cx.stroke(); }
+    else { cx.arc(x, y, 3.5, 0, 6.2832); cx.fillStyle = sup; cx.fill(); cx.strokeStyle = cores[nat]; cx.lineWidth = 2; cx.stroke(); }
+  }
+}
+
+function ajustarTamanho() {
+  const r = devicePixelRatio || 1, novoW = cv.clientWidth, novoH = cv.clientHeight;
+  if (!novoW || !novoH) return;
+  const primeiro = !W; W = novoW; H = novoH; cv.width = W * r; cv.height = H * r;
+  primeiro ? enquadrar() : desenhar();
+}
+
+function zoom(fator, px = W / 2, py = H / 2) {
+  const s = Math.max(20, Math.min(v.s * fator, 60000));
+  v.tx = px - (px - v.tx) * s / v.s; v.ty = py - (py - v.ty) * s / v.s; v.s = s; desenhar();
+}
+
+function dentro(aneis, x, y) {
+  let d = false;
+  for (const a of aneis) for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+    const [xi, yi] = a[i], [xj, yj] = a[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d;
+  }
+  return d;
+}
+
+function linhaCor(nat, texto, oco) {
+  const l = el("div", null, "l"), b = el("span", null, "ponto" + (oco ? " oco" : ""));
+  b.style[oco ? "borderColor" : "background"] = css("--s" + nat);
+  l.append(b, el("span", texto, "num")); return l;
+}
+
+function mostrarDica(px, py) {
+  const perto = sel.filter(e => noMapa(e) && Math.hypot(e.x * v.s + v.tx - px, e.y * v.s + v.ty - py) <= 7);
+  dica.replaceChildren();
+  if (perto.length === 1) {
+    const e = perto[0];
+    dica.append(el("b", e.nome), el("div", e.tipo), el("div", D.mun[e.m].n + " · CNES " + e.cnes, "num"),
+      linhaCor(e.nat, NAT[e.nat], false),
+      el("div", "Atendimento ambulatorial SUS: " + (e.sus ? "sim" : "não"), "num"));
+    if (e.des) dica.append(el("div", "Com registro de desabilitação", "num"));
+    dica.append(el("div", "Localização: " + ORIGEM[e.f], "num"));
+  } else if (perto.length) {
+    dica.append(el("b", fmt(perto.length) + " estabelecimentos neste ponto"));
+    perto.slice(0, 6).forEach(e => dica.append(linhaCor(e.nat, e.nome, e.f !== 0)));
+    if (perto.length > 6) dica.append(el("div", "e mais " + fmt(perto.length - 6), "num"));
+    dica.append(el("div", D.mun[perto[0].m].n, "num"));
+  } else {
+    const x = (px - v.tx) / v.s, y = (py - v.ty) / v.s;
+    const m = POL.findIndex((a, i) => x >= CAIXA[i][0] && x <= CAIXA[i][2] && y >= CAIXA[i][1] && y <= CAIXA[i][3] && dentro(a, x, y));
+    if (m < 0) { dica.style.display = "none"; return; }
+    const lista = sel.filter(e => e.m === m);
+    dica.append(el("b", D.mun[m].n), el("div", D.mun[m].r, "num"),
+      el("div", fmt(lista.length) + " estabelecimentos no recorte · " + fmt(lista.filter(e => !e.tem).length) + " sem ponto"));
+  }
+  dica.style.display = "block";
+  dica.style.left = Math.max(6, Math.min(px + 14, W - dica.offsetWidth - 6)) + "px";
+  dica.style.top = Math.max(6, Math.min(py + 14, H - dica.offsetHeight - 6)) + "px";
+}
+
+let arrasto = null;
+cv.addEventListener("pointerdown", e => { arrasto = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.classList.add("arrasta"); });
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect();
+  if (arrasto) { v.tx += e.clientX - arrasto.x; v.ty += e.clientY - arrasto.y; arrasto = { x: e.clientX, y: e.clientY }; dica.style.display = "none"; desenhar(); }
+  else mostrarDica(e.clientX - r.left, e.clientY - r.top);
+});
+cv.addEventListener("pointerup", () => { arrasto = null; cv.classList.remove("arrasta"); });
+cv.addEventListener("pointerleave", () => { dica.style.display = "none"; });
+cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$("mais").onclick = () => zoom(1.6);
+$("menos").onclick = () => zoom(1 / 1.6);
+$("tudo").onclick = enquadrar;
+
+D.regioes.forEach(r => $("fRegiao").append(el("option", r)));
+D.grupos.forEach((g, i) => { const o = el("option", g); o.value = i; $("fTipo").append(o); });
+[["fRegiao", "regiao"], ["fTipo", "tipo"], ["fSit", "sit"], ["fSus", "sus"]].forEach(([id, chave]) => {
+  $(id).onchange = () => { filtro[chave] = $(id).value; recalcular(); if (chave === "regiao") enquadrar(); };
+});
+
+const contNat = [], contGeo = el("span", "", "num");
+NAT.forEach((nome, i) => {
+  const rot = el("label"), caixa = el("input"), bola = el("span", null, "ponto"), n = el("span", "", "num");
+  caixa.type = "checkbox"; caixa.checked = true; caixa.onchange = () => { natAtiva[i] = caixa.checked; recalcular(); };
+  bola.style.background = "var(--s" + i + ")"; contNat.push(n);
+  rot.append(caixa, bola, el("span", nome), n); $("legenda").append(rot);
+});
+{ const rot = el("label"), caixa = el("input");
+  caixa.type = "checkbox"; caixa.checked = true; caixa.onchange = () => { comGeo = caixa.checked; desenhar(); };
+  rot.append(caixa, el("span", null, "ponto oco"), el("span", "Localizado pelo endereço"), contGeo);
+  $("legenda").append(el("span", null, "sep"), rot); }
+
+function legendaContagens() {
+  // contagem por natureza ignora o próprio filtro de natureza, para a caixa desmarcada continuar informando
+  const base = E.filter(e => { const a = natAtiva; natAtiva = [true, true, true, true]; const ok = passa(e); natAtiva = a; return ok; });
+  contNat.forEach((n, i) => n.textContent = fmt(base.filter(e => e.nat === i).length));
+  contGeo.textContent = fmt(sel.filter(e => e.f > 0).length);
+}
+
+recalcular();
+new ResizeObserver(ajustarTamanho).observe(cv);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", desenhar);
+</script>
+</body>
+</html>

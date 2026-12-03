@@ -1,0 +1,529 @@
+{
+ "fonte": "SESACRE, Observatório em Saúde, Portal de Regulação SUS, Indicadores da Regulação",
+ "url": "https://observatorio.saude.ac.gov.br/fila-regulacao/indicadores/",
+ "atualizado_na_fonte": "2026-12-01T03:00",
+ "consulta": "2026-12-03",
+ "sha256_html": "69ab5c4c889144e4f7241010acaee2e883add8c032be863ada91f02db8016ffe",
+ "metodo": "valores lidos da própria página: números de destaque e movimentação no texto; demais séries nos blocos JSON embutidos (data-risco, data-procedimentos, data-temporal, data-municipios, data-regionais, data-sexo, data-faixa). Nada foi estimado.",
+ "total": 320805,
+ "media_espera_dias": 462,
+ "mediana_espera_dias": 299,
+ "tempo_maximo_dias": 3535,
+ "movimentacao": {
+  "dia": {
+   "entraram": 1658,
+   "sairam": 2264,
+   "saldo": -606,
+   "por_risco": [
+    {
+     "risco": "Prioridade",
+     "entraram": 50,
+     "sairam": 0
+    },
+    {
+     "risco": "Emergencia",
+     "entraram": 125,
+     "sairam": 78
+    },
+    {
+     "risco": "Urgencia",
+     "entraram": 427,
+     "sairam": 83
+    },
+    {
+     "risco": "Eletivo",
+     "entraram": 1056,
+     "sairam": 2103
+    }
+   ]
+  },
+  "semana": {
+   "entraram": 8270,
+   "sairam": 12024,
+   "saldo": -3754,
+   "por_risco": [
+    {
+     "risco": "Urgencia",
+     "entraram": 1881,
+     "sairam": 718
+    },
+    {
+     "risco": "Eletivo",
+     "entraram": 5679,
+     "sairam": 10737
+    },
+    {
+     "risco": "Emergencia",
+     "entraram": 510,
+     "sairam": 540
+    },
+    {
+     "risco": "Prioridade",
+     "entraram": 200,
+     "sairam": 29
+    }
+   ]
+  },
+  "mes": {
+   "entraram": 26545,
+   "sairam": 49105,
+   "saldo": -22560,
+   "por_risco": [
+    {
+     "risco": "Prioridade",
+     "entraram": 801,
+     "sairam": 226
+    },
+    {
+     "risco": "Urgencia",
+     "entraram": 6009,
+     "sairam": 3423
+    },
+    {
+     "risco": "Emergencia",
+     "entraram": 1686,
+     "sairam": 2388
+    },
+    {
+     "risco": "Eletivo",
+     "entraram": 18049,
+     "sairam": 43068
+    }
+   ]
+  }
+ },
+ "risco": [
+  {
+   "classificacao_risco": "3",
+   "quantidade": 26669,
+   "percentual": 8.3,
+   "media_espera_dias": 643.4
+  },
+  {
+   "classificacao_risco": "2",
+   "quantidade": 70590,
+   "percentual": 22.0,
+   "media_espera_dias": 409.3
+  },
+  {
+   "classificacao_risco": "1",
+   "quantidade": 19088,
+   "percentual": 6.0,
+   "media_espera_dias": 479.2
+  },
+  {
+   "classificacao_risco": "4",
+   "quantidade": 204458,
+   "percentual": 63.7,
+   "media_espera_dias": 455.4
+  }
+ ],
+ "procedimentos": [
+  {
+   "descricao_procedimento": "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA",
+   "quantidade": 142416,
+   "media_espera_dias": 435.1
+  },
+  {
+   "descricao_procedimento": "ECOCARDIOGRAFIA TRANSTORACICA",
+   "quantidade": 16183,
+   "media_espera_dias": 528.8
+  },
+  {
+   "descricao_procedimento": "CONSULTA DE PROFISSIONAIS DE NIVEL SUPERIOR NA ATENÇÃO ESPECIALIZADA (EXCETO MÉDICO)",
+   "quantidade": 14618,
+   "media_espera_dias": 681.6
+  },
+  {
+   "descricao_procedimento": "ESOFAGOGASTRODUODENOSCOPIA",
+   "quantidade": 14517,
+   "media_espera_dias": 606.9
+  },
+  {
+   "descricao_procedimento": "ULTRASSONOGRAFIA DE ARTICULACAO",
+   "quantidade": 12348,
+   "media_espera_dias": 595.6
+  },
+  {
+   "descricao_procedimento": "FACOEMULSIFICAÇÃO COM IMPLANTE DE LENTE INTRA-OCULAR DOBRAVEL",
+   "quantidade": 7255,
+   "media_espera_dias": 453.0
+  },
+  {
+   "descricao_procedimento": "TERAPIA FONOAUDIOLÓGICA INDIVIDUAL",
+   "quantidade": 6575,
+   "media_espera_dias": 810.3
+  },
+  {
+   "descricao_procedimento": "ULTRASSONOGRAFIA DE ABDOMEN TOTAL",
+   "quantidade": 6161,
+   "media_espera_dias": 259.9
+  },
+  {
+   "descricao_procedimento": "COLONOSCOPIA (COLOSCOPIA)",
+   "quantidade": 6001,
+   "media_espera_dias": 443.1
+  },
+  {
+   "descricao_procedimento": "TRATAMENTO CIRURGICO DE PTERIGIO",
+   "quantidade": 5506,
+   "media_espera_dias": 667.1
+  },
+  {
+   "descricao_procedimento": "CONSULTA MEDICA EM ATENÇÃO PRIMÁRIA",
+   "quantidade": 5374,
+   "media_espera_dias": 252.2
+  },
+  {
+   "descricao_procedimento": "ULTRASSONOGRAFIA DOPPLER COLORIDO DE VASOS",
+   "quantidade": 4727,
+   "media_espera_dias": 387.1
+  },
+  {
+   "descricao_procedimento": "DENSITOMETRIA OSSEA DUO-ENERGETICA DE COLUNA (VERTEBRAS LOMBARES E/OU FEMUR)",
+   "quantidade": 4587,
+   "media_espera_dias": 347.0
+  },
+  {
+   "descricao_procedimento": "OCI AVALIAÇÃO CARDIOLÓGICA",
+   "quantidade": 3855,
+   "media_espera_dias": 449.3
+  },
+  {
+   "descricao_procedimento": "ATENDIMENTO FISIOTERAPÊUTICO NAS ALTERAÇÕES MOTORAS",
+   "quantidade": 3487,
+   "media_espera_dias": 344.5
+  }
+ ],
+ "temporal": [
+  {
+   "ano_mes": "2024-12",
+   "quantidade_novas": 2889,
+   "quantidade_acumulada": 2889,
+   "media_espera_dias": 717.7
+  },
+  {
+   "ano_mes": "2025-01",
+   "quantidade_novas": 3649,
+   "quantidade_acumulada": 6538,
+   "media_espera_dias": 681.9
+  },
+  {
+   "ano_mes": "2025-02",
+   "quantidade_novas": 4878,
+   "quantidade_acumulada": 11416,
+   "media_espera_dias": 653.7
+  },
+  {
+   "ano_mes": "2025-03",
+   "quantidade_novas": 4358,
+   "quantidade_acumulada": 15774,
+   "media_espera_dias": 622.1
+  },
+  {
+   "ano_mes": "2025-04",
+   "quantidade_novas": 5237,
+   "quantidade_acumulada": 21011,
+   "media_espera_dias": 594.7
+  },
+  {
+   "ano_mes": "2025-05",
+   "quantidade_novas": 6770,
+   "quantidade_acumulada": 27781,
+   "media_espera_dias": 562.7
+  },
+  {
+   "ano_mes": "2025-06",
+   "quantidade_novas": 5744,
+   "quantidade_acumulada": 33525,
+   "media_espera_dias": 534.0
+  },
+  {
+   "ano_mes": "2025-07",
+   "quantidade_novas": 6344,
+   "quantidade_acumulada": 39869,
+   "media_espera_dias": 503.6
+  },
+  {
+   "ano_mes": "2025-08",
+   "quantidade_novas": 7020,
+   "quantidade_acumulada": 46889,
+   "media_espera_dias": 471.3
+  },
+  {
+   "ano_mes": "2025-09",
+   "quantidade_novas": 7201,
+   "quantidade_acumulada": 54090,
+   "media_espera_dias": 441.5
+  },
+  {
+   "ano_mes": "2025-10",
+   "quantidade_novas": 8197,
+   "quantidade_acumulada": 62287,
+   "media_espera_dias": 410.4
+  },
+  {
+   "ano_mes": "2025-11",
+   "quantidade_novas": 7170,
+   "quantidade_acumulada": 69457,
+   "media_espera_dias": 380.8
+  },
+  {
+   "ano_mes": "2025-12",
+   "quantidade_novas": 6821,
+   "quantidade_acumulada": 76278,
+   "media_espera_dias": 353.2
+  },
+  {
+   "ano_mes": "2026-01",
+   "quantidade_novas": 7935,
+   "quantidade_acumulada": 84213,
+   "media_espera_dias": 317.4
+  },
+  {
+   "ano_mes": "2026-02",
+   "quantidade_novas": 8858,
+   "quantidade_acumulada": 93071,
+   "media_espera_dias": 290.4
+  },
+  {
+   "ano_mes": "2026-03",
+   "quantidade_novas": 12065,
+   "quantidade_acumulada": 105136,
+   "media_espera_dias": 259.4
+  },
+  {
+   "ano_mes": "2026-04",
+   "quantidade_novas": 11215,
+   "quantidade_acumulada": 116351,
+   "media_espera_dias": 228.2
+  },
+  {
+   "ano_mes": "2026-05",
+   "quantidade_novas": 13047,
+   "quantidade_acumulada": 129398,
+   "media_espera_dias": 198.4
+  },
+  {
+   "ano_mes": "2026-06",
+   "quantidade_novas": 12727,
+   "quantidade_acumulada": 142125,
+   "media_espera_dias": 168.5
+  },
+  {
+   "ano_mes": "2026-07",
+   "quantidade_novas": 15301,
+   "quantidade_acumulada": 157426,
+   "media_espera_dias": 136.7
+  },
+  {
+   "ano_mes": "2026-08",
+   "quantidade_novas": 18616,
+   "quantidade_acumulada": 176042,
+   "media_espera_dias": 105.3
+  },
+  {
+   "ano_mes": "2026-09",
+   "quantidade_novas": 21600,
+   "quantidade_acumulada": 197642,
+   "media_espera_dias": 75.8
+  },
+  {
+   "ano_mes": "2026-10",
+   "quantidade_novas": 22171,
+   "quantidade_acumulada": 219813,
+   "media_espera_dias": 46.3
+  },
+  {
+   "ano_mes": "2026-11",
+   "quantidade_novas": 26544,
+   "quantidade_acumulada": 246357,
+   "media_espera_dias": 14.6
+  },
+  {
+   "ano_mes": "2026-12",
+   "quantidade_novas": 1,
+   "quantidade_acumulada": 246358,
+   "media_espera_dias": 0.0
+  }
+ ],
+ "municipios": [
+  {
+   "municipio": "RIO BRANCO",
+   "municipio_cod_ibge": "1200401",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 209372,
+   "media_espera_dias": 468.7
+  },
+  {
+   "municipio": "CRUZEIRO DO SUL",
+   "municipio_cod_ibge": "1200203",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 19483,
+   "media_espera_dias": 416.2
+  },
+  {
+   "municipio": "SENA MADUREIRA",
+   "municipio_cod_ibge": "1200500",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 9691,
+   "media_espera_dias": 423.9
+  },
+  {
+   "municipio": "SENADOR GUIOMARD",
+   "municipio_cod_ibge": "1200450",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 7788,
+   "media_espera_dias": 448.5
+  },
+  {
+   "municipio": "TARAUACA",
+   "municipio_cod_ibge": "1200609",
+   "regional_saude": "Regional do Juruá e Tarauacá/Envira",
+   "quantidade": 6649,
+   "media_espera_dias": 327.7
+  },
+  {
+   "municipio": "PLACIDO DE CASTRO",
+   "municipio_cod_ibge": "1200385",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 5497,
+   "media_espera_dias": 477.4
+  },
+  {
+   "municipio": "BUJARI",
+   "municipio_cod_ibge": "1200138",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 4829,
+   "media_espera_dias": 426.9
+  },
+  {
+   "municipio": "EPITACIOLANDIA",
+   "municipio_cod_ibge": "1200252",
+   "regional_saude": "Regional Alto Acre",
+   "quantidade": 4807,
+   "media_espera_dias": 474.5
+  },
+  {
+   "municipio": "ACRELANDIA",
+   "municipio_cod_ibge": "1200013",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 4577,
+   "media_espera_dias": 498.4
+  },
+  {
+   "municipio": "PORTO ACRE",
+   "municipio_cod_ibge": "1200807",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 4568,
+   "media_espera_dias": 429.2
+  },
+  {
+   "municipio": "XAPURI",
+   "municipio_cod_ibge": "1200708",
+   "regional_saude": "Regional Alto Acre",
+   "quantidade": 4444,
+   "media_espera_dias": 470.9
+  },
+  {
+   "municipio": "BRASILEIA",
+   "municipio_cod_ibge": "1200104",
+   "regional_saude": "Regional Alto Acre",
+   "quantidade": 4418,
+   "media_espera_dias": 423.2
+  },
+  {
+   "municipio": "MANCIO LIMA",
+   "municipio_cod_ibge": "1200336",
+   "regional_saude": "Regional do Juruá e Tarauacá/Envira",
+   "quantidade": 3773,
+   "media_espera_dias": 398.8
+  },
+  {
+   "municipio": "CAPIXABA",
+   "municipio_cod_ibge": "1200179",
+   "regional_saude": "Regional Baixo Acre",
+   "quantidade": 3590,
+   "media_espera_dias": 417.8
+  },
+  {
+   "municipio": "FEIJO",
+   "municipio_cod_ibge": "1200302",
+   "regional_saude": "Regional do Juruá e Tarauacá/Envira",
+   "quantidade": 2928,
+   "media_espera_dias": 421.4
+  }
+ ],
+ "regionais": [
+  {
+   "regional": "Regional Baixo Acre",
+   "quantidade": 273067,
+   "media_espera_dias": 460.5
+  },
+  {
+   "regional": "Regional do Juruá e Tarauacá/Envira",
+   "quantidade": 17644,
+   "media_espera_dias": 401.8
+  },
+  {
+   "regional": "Regional Alto Acre",
+   "quantidade": 15777,
+   "media_espera_dias": 457.4
+  },
+  {
+   "regional": "Nao informado",
+   "quantidade": 14317,
+   "media_espera_dias": 575.5
+  }
+ ],
+ "sexo": [
+  {
+   "sexo": "FEMININO",
+   "quantidade": 183433,
+   "percentual": 57.2
+  },
+  {
+   "sexo": "MASCULINO",
+   "quantidade": 137372,
+   "percentual": 42.8
+  }
+ ],
+ "faixa": [
+  {
+   "faixa_etaria": "18 a 29 anos",
+   "quantidade": 24516,
+   "percentual": 7.6,
+   "media_espera_dias": 463.3
+  },
+  {
+   "faixa_etaria": "60 anos ou mais",
+   "quantidade": 79566,
+   "percentual": 24.8,
+   "media_espera_dias": 420.2
+  },
+  {
+   "faixa_etaria": "30 a 59 anos",
+   "quantidade": 138808,
+   "percentual": 43.3,
+   "media_espera_dias": 422.2
+  },
+  {
+   "faixa_etaria": "Menor de 1 ano",
+   "quantidade": 3522,
+   "percentual": 1.1,
+   "media_espera_dias": 553.1
+  },
+  {
+   "faixa_etaria": "12 a 17 anos",
+   "quantidade": 16392,
+   "percentual": 5.1,
+   "media_espera_dias": 487.7
+  },
+  {
+   "faixa_etaria": "1 a 11 anos",
+   "quantidade": 58001,
+   "percentual": 18.1,
+   "media_espera_dias": 602.8
+  }
+ ]
+}

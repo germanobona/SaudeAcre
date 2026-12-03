@@ -1,0 +1,23 @@
+{
+ "fonte": "Ministério da Saúde, Portal de Dados Abertos do SUS, conjunto Hospitais e Leitos (CNES)",
+ "pagina": "https://dadosabertos.saude.gov.br/dataset/hospitais-e-leitos",
+ "arquivo": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_csv_2026.zip",
+ "sha256_zip": "8b0ba9e1cfb00225177a7da10fa84689916aaecdc95aa1888455445821b245aa",
+ "atualizado_na_fonte": "2026-11-20",
+ "consulta_em": "2026-12-03",
+ "filtro": "UF = AC",
+ "competencias": [
+  "202601",
+  "202602",
+  "202603",
+  "202604",
+  "202605",
+  "202606",
+  "202607",
+  "202608",
+  "202609",
+  "202610"
+ ],
+ "linhas": 340,
+ "nota": "Colunas de telefone e e-mail removidas. Convertido de latin-1; separador original ponto e vírgula."
+}

@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saúde no Acre — protótipo</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f5; --surface: #ffffff; --surface-2: #f0f3f2; --line: #e1e6e4; --border: #b9c2bf;
+    --text: #15201f; --text-2: #55625f; --text-3: #7d8986;
+    --brand: #0f5468; --brand-ink: #ffffff; --brand-soft: #e2eff2; --brand-text: #0f5468;
+    --land: #e9eeec; --land-off: #f5f7f6;
+    --c0: #257de0; --c1: #00b894; --c2: #6b7480; --c3: #f47230; --cluster: #0f5468;
+    /* cor por grupo de tipo de unidade (o ícone identifica o grupo; a cor reforça) */
+    --g0: #00a888; --g1: #ec4647; --g2: #257de0; --g3: #6a4ce2; --g4: #f47230; --g5: #008a17; --g6: #e0669a; --g7: #d28e05; --g8: #4f6375; --g9: #8a949c;
+    --warn-bg: #fdf3dc; --warn-text: #6b4a00;
+    --shadow: 0 1px 2px rgba(16, 32, 30, .06), 0 4px 16px rgba(16, 32, 30, .05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #111516; --surface: #1a1f20; --surface-2: #222829; --line: #2c3335; --border: #4b5557;
+    --text: #eef1f0; --text-2: #a3adab; --text-3: #7f8a88;
+    --brand: #14586c; --brand-ink: #ffffff; --brand-soft: #17323a; --brand-text: #7fd0e2;
+    --land: #262c2d; --land-off: #1c2122;
+    --c0: #338ced; --c1: #00a888; --c2: #9aa3ad; --c3: #e76624; --cluster: #2f7f95;
+    --g0: #00a888; --g1: #eb6263; --g2: #338ced; --g3: #9887ef; --g4: #e76624; --g5: #0aac23; --g6: #e24d8b; --g7: #d28e05; --g8: #7b8fa1; --g9: #8a949c;
+    --warn-bg: #3a2f12; --warn-text: #f0d48a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+  .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; border-radius: 4px; }
+
+  /* cabeçalho */
+  header { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topo { max-width: 1200px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 24px; }
+  .marca { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; }
+  .marca .selo { width: 32px; height: 32px; border-radius: 9px; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; }
+  nav { display: flex; gap: 4px; align-self: stretch; }
+  nav a { display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--text-2); font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  nav a .ic { width: 17px; height: 17px; }
+  nav a:hover { color: var(--text); }
+  nav a.ativo { color: var(--brand-text); border-bottom-color: var(--brand-text); }
+  .busca { margin-left: auto; position: relative; flex: 0 1 300px; min-width: 150px; }
+  .busca .ic { position: absolute; left: 10px; top: 9px; width: 17px; height: 17px; color: var(--text-3); pointer-events: none; }
+  input[type=search], select { font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; height: 36px; padding: 0 10px; width: 100%; min-width: 0; }
+  .busca input { padding-left: 34px; background: var(--surface-2); border-color: transparent; }
+  .busca input:focus { background: var(--surface); border-color: var(--border); }
+  #achados { position: absolute; top: 42px; right: 0; width: min(420px, 92vw); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; display: none; max-height: 70vh; overflow: auto; }
+  #achados h4 { margin: 8px 10px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; }
+  .tema-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); display: grid; place-items: center; cursor: pointer; flex: none; }
+  .tema-btn:hover { color: var(--text); }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+  .trilha { display: flex; gap: 6px; align-items: center; color: var(--text-2); font-size: 13px; margin-bottom: 10px; flex-wrap: wrap; }
+  .trilha a:hover { color: var(--brand-text); }
+  .titulo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; font-weight: 680; }
+  .titulo p { color: var(--text-2); margin-top: 4px; max-width: 70ch; }
+  h2 { font-size: 16px; font-weight: 650; letter-spacing: -.005em; }
+  .selo-data { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-text); font-size: 13px; font-weight: 550; white-space: nowrap; }
+  .selo-data .ic { width: 15px; height: 15px; }
+
+  .heroi { background: var(--brand); color: var(--brand-ink); border-radius: 18px; padding: 28px 28px 26px; margin-bottom: 18px; display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; flex-wrap: wrap; position: relative; overflow: hidden; }
+  .heroi::after { content: ""; position: absolute; right: -60px; top: -80px; width: 320px; height: 320px; border-radius: 50%; border: 44px solid rgba(255, 255, 255, .06); pointer-events: none; }
+  .heroi h1 { font-size: 30px; max-width: 18ch; }
+  .heroi p { opacity: .86; margin-top: 8px; max-width: 56ch; }
+  .heroi .selo-data { background: rgba(255, 255, 255, .14); color: #fff; position: relative; z-index: 1; }
+
+  .grade { display: grid; gap: 14px; }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .gcards { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .bloco { margin-top: 14px; }
+  .secao { margin-top: 30px; }
+  .secao > h2 { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .secao > h2 small { font-weight: 450; color: var(--text-2); font-size: 13px; }
+
+  .cartao { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); min-width: 0; }
+  a.cartao { display: block; transition: border-color .15s, transform .15s; }
+  a.cartao:hover { border-color: var(--brand-text); transform: translateY(-1px); }
+  .cartao > h2 { margin-bottom: 12px; }
+  .chip { width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-text); display: grid; place-items: center; flex: none; }
+  .kpi { display: flex; gap: 14px; align-items: flex-start; }
+  .kpi .rot { color: var(--text-2); font-size: 13px; }
+  .kpi .v { font-size: 28px; font-weight: 680; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi .det { color: var(--text-3); font-size: 12px; margin-top: 2px; }
+  .fonte { display: flex; gap: 6px; align-items: flex-start; color: var(--text-3); font-size: 12px; margin-top: 12px; line-height: 1.4; }
+  .fonte .ic { width: 14px; height: 14px; margin-top: 1px; }
+  .fonte a { text-decoration: underline; text-underline-offset: 2px; }
+
+  /* barras */
+  .barras { display: grid; gap: 2px; }
+  .barra { display: grid; grid-template-columns: 26px minmax(0, 11.5rem) minmax(40px, 1fr) 3.4rem; gap: 10px; align-items: center; padding: 5px 6px; border-radius: 8px; font-size: 14px; }
+  a.barra:hover { background: var(--surface-2); }
+  .barra .ic { width: 18px; height: 18px; color: var(--text-2); }
+  .barra .chip { width: 24px; height: 24px; border-radius: 7px; } .barra .chip .ic { width: 15px; height: 15px; color: #fff; }
+  .chip.g { background: var(--k); color: #fff; }
+  .legmapa { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; font-size: 13px; color: var(--text-2); align-items: center; }
+  .legmapa .lg { display: inline-flex; align-items: center; gap: 6px; }
+  .legmapa .chip { width: 20px; height: 20px; border-radius: 50%; } .legmapa .chip .ic { width: 12px; height: 12px; stroke-width: 2.2; }
+  .legmapa .chip.oco { background: var(--surface); color: var(--k); box-shadow: inset 0 0 0 2px var(--k); }
+  .legmapa .nota { flex-basis: 100%; color: var(--text-3); font-size: 12.5px; }
+  .anel { pointer-events: none; filter: drop-shadow(0 1px 2px rgba(16, 32, 30, .25)); }
+  .anel text { font: 600 12px system-ui, sans-serif; fill: var(--text); }
+  .bq > div { display: grid; grid-template-columns: minmax(0, 13rem) minmax(40px, 1fr) 4.6rem 4.2rem; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px; }
+  .bq .rot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bq .rot a { text-decoration: underline; }
+  .bq .fio { display: block; height: 10px; background: var(--brand-text); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bq .n, .bq .e { text-align: right; font-variant-numeric: tabular-nums; } .bq .n { font-weight: 600; } .bq .e { color: var(--text-2); font-size: 13px; }
+  .bq.cab > div { font-size: 12px; color: var(--text-3); padding: 0; } .bq.cab .n { font-weight: 450; } .bq.cab .e { font-size: 12px; color: var(--text-3); }
+  .mov { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; } .mov b { display: block; font-size: 22px; font-weight: 680; letter-spacing: -.02em; } .mov span { color: var(--text-2); font-size: 12.5px; }
+  .tabela.mini { font-size: 13px; }
+  @media (max-width: 520px) { .bq > div { grid-template-columns: minmax(0, 8rem) minmax(24px, 1fr) 4.2rem 3.6rem; gap: 6px; font-size: 13px; } }
+  .modocor { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; margin-left: 6px; }
+  .modocor button { font: inherit; font-size: 13px; font-weight: 550; border: 0; background: transparent; color: var(--text-2); padding: 7px 10px; cursor: pointer; }
+  .modocor button.on { background: var(--brand-soft); color: var(--brand-text); }
+  .barra .trilho { height: 10px; }
+  .barra .fio { height: 10px; background: var(--brand-text); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .barra .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .barra .rot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pilha { display: flex; gap: 2px; height: 16px; border-radius: 5px; overflow: hidden; }
+  .pilha span { min-width: 2px; }
+  .leg { display: grid; gap: 8px; margin-top: 14px; font-size: 14px; }
+  .leg div { display: grid; grid-template-columns: 12px 1fr auto 3.2rem; gap: 8px; align-items: center; }
+  .leg .n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .leg .p { text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .bola { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .bola.oco { background: transparent; border: 2.5px solid; }
+
+  /* mapa */
+  .mapa { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+  .mapa.g { height: calc(100vh - 215px); min-height: 380px; }
+  .mapa.m { height: 420px; }
+  .maplibregl-map { font: inherit; }
+  .maplibregl-popup-content { background: var(--surface); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); border: 1px solid var(--line); max-width: 280px; }
+  .maplibregl-popup-content b { display: block; }
+  .maplibregl-popup-content .s { color: var(--text-2); }
+  .maplibregl-popup-tip { display: none; }
+  .maplibregl-ctrl-group { border-radius: 9px; overflow: hidden; }
+  .vertudo { font: inherit; font-size: 13px; font-weight: 550; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 7px 11px; cursor: pointer; box-shadow: var(--shadow); display: inline-flex; gap: 6px; align-items: center; }
+  .vertudo .ic { width: 15px; height: 15px; }
+  .dicamapa { position: absolute; left: 10px; bottom: 34px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; font-size: 12px; color: var(--text-2); box-shadow: var(--shadow); max-width: calc(100% - 20px); }
+
+  /* explorador da rede */
+  .rede { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .painel-lado { display: flex; flex-direction: column; height: calc(100vh - 150px); min-height: 440px; padding: 0; overflow: hidden; }
+  .filtros { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+  .filtros .gradef { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .filtros label { display: grid; gap: 3px; font-size: 12px; color: var(--text-2); min-width: 0; }
+  .filtros .larg { grid-column: 1 / -1; }
+  .filtros summary { cursor: pointer; font-size: 13px; font-weight: 550; color: var(--brand-text); margin-top: 10px; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+  .filtros summary::-webkit-details-marker { display: none; }
+  .filtros summary .n { background: var(--brand-soft); border-radius: 999px; padding: 0 7px; font-size: 12px; }
+  .abas { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .abas button, .voltar { font: inherit; font-size: 13px; font-weight: 550; color: var(--text-2); background: none; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .abas button.on { background: var(--brand-soft); color: var(--brand-text); }
+  .abas button b { font-variant-numeric: tabular-nums; }
+  .voltar { color: var(--brand-text); padding: 6px 4px; }
+  .voltar .ic { width: 15px; height: 15px; transform: rotate(180deg); }
+  .lista { overflow: auto; flex: 1; padding: 6px; }
+  .item { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; min-width: 0; cursor: pointer; }
+  .item:hover, .item.on { background: var(--surface-2); }
+  .item .chip { width: 32px; height: 32px; border-radius: 9px; }
+  .item .chip .ic { width: 17px; height: 17px; }
+  .item .tx { min-width: 0; flex: 1; display: block; }
+  .item .nm { display: block; font-weight: 550; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .sb { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+  .item .bola { width: 8px; height: 8px; }
+  .item .bola.oco { border-width: 2px; }
+  .vazio { padding: 28px 16px; text-align: center; color: var(--text-2); font-size: 14px; }
+  .detalhe { padding: 6px 16px 16px; overflow: auto; flex: 1; }
+  .detalhe h3 { font-size: 17px; font-weight: 660; line-height: 1.25; letter-spacing: -.01em; }
+  .detalhe .cab { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0 4px; }
+  .detalhe dl { margin-top: 14px; grid-template-columns: 7.5rem 1fr; font-size: 13px; }
+  .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 9px; padding: 8px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--text); display: inline-flex; gap: 6px; align-items: center; }
+  .btn.pri { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+  .btn .ic { width: 15px; height: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+  .chipf { font: inherit; font-size: 13px; font-weight: 550; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+  .chipf .q { color: var(--text-2); font-variant-numeric: tabular-nums; font-weight: 450; }
+  .chipf[aria-pressed=false] { background: transparent; color: var(--text-3); border-style: dashed; }
+  .chipf[aria-pressed=false] .bola { opacity: .35; }
+  .legleitos { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px; color: var(--text-2); margin-top: 10px; }
+  .legleitos .ex { display: inline-flex; align-items: center; gap: 6px; }
+  .legleitos .rampa { display: inline-block; width: 90px; height: 10px; border-radius: 5px; border: 1px solid var(--line); }
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 550; border: 0; background: none; color: var(--text-2); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  .recorte { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; font-size: 13px; color: var(--text-2); }
+
+  /* fichas */
+  .mcard h3 { font-size: 16px; font-weight: 650; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .mcard h3 .ic { width: 16px; height: 16px; color: var(--text-3); }
+  .mcard .big { font-size: 24px; font-weight: 680; font-variant-numeric: tabular-nums; margin-top: 6px; line-height: 1.2; }
+  .mcard .big small { font-size: 13px; font-weight: 450; color: var(--text-2); }
+  .mcard .mini { display: flex; gap: 14px; color: var(--text-2); font-size: 13px; margin-top: 8px; }
+  .mcard .mini span { display: inline-flex; align-items: center; gap: 5px; }
+  .mcard .mini .ic { width: 15px; height: 15px; }
+  .etq { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: 13px; }
+  .etq.alerta { background: var(--warn-bg); color: var(--warn-text); }
+  .etqs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  dl { margin: 0; display: grid; grid-template-columns: 9.5rem 1fr; gap: 8px 14px; font-size: 14px; }
+  dt { color: var(--text-2); }
+  dd { margin: 0; }
+  .aviso { display: flex; gap: 10px; background: var(--warn-bg); color: var(--warn-text); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .aviso .ic { margin-top: 1px; }
+  .tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tabela th, .tabela td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tabela th { color: var(--text-2); font-size: 12px; font-weight: 600; }
+  .tabela td.d, .tabela th.d { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tabela tr:last-child td { border-bottom: 0; }
+  .tabela th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  .tabela th button.on { color: var(--brand-text); }
+  .tabela td a:hover { color: var(--brand-text); text-decoration: underline; }
+  .rolagem { overflow-x: auto; }
+  .prosa p + p { margin-top: 10px; }
+  .prosa { color: var(--text); font-size: 14px; max-width: 80ch; }
+  .tema { display: flex; gap: 12px; align-items: flex-start; }
+  .tema h3 { font-size: 15px; font-weight: 620; }
+  .tema p { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+  .tema.breve { box-shadow: none; border-style: dashed; background: transparent; }
+  .tema.breve .chip { background: var(--surface-2); color: var(--text-3); }
+  footer { max-width: 1200px; margin: 0 auto; padding: 18px 20px 40px; color: var(--text-3); font-size: 13px; border-top: 1px solid var(--line); }
+  footer a { text-decoration: underline; text-underline-offset: 2px; }
+
+  @media (max-width: 960px) {
+    .topo { height: auto; flex-wrap: wrap; padding: 10px 16px 0; gap: 10px 12px; }
+    nav { order: 3; width: 100%; overflow-x: auto; height: 42px; margin: 0 -16px; padding: 0 8px; width: calc(100% + 32px); }
+    .busca { flex: 1 1 120px; margin-left: 0; }
+    .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3, .g2, .rede { grid-template-columns: minmax(0, 1fr); }
+    .painel-lado { height: auto; min-height: 0; order: 2; }
+    .lista, .detalhe { max-height: 440px; }
+    .mapa.g { height: 60vh; min-height: 360px; }
+    main { padding: 16px 16px 40px; }
+    .heroi { padding: 22px 20px; }
+    .heroi h1 { font-size: 24px; }
+    h1 { font-size: 22px; }
+  }
+  @media (max-width: 520px) {
+    .marca span { display: none; }
+    .barra { grid-template-columns: 22px minmax(0, 8.5rem) minmax(30px, 1fr) 3rem; gap: 8px; font-size: 13px; }
+    dl { grid-template-columns: 1fr; gap: 2px 0; }
+    dd { margin-bottom: 8px; }
+    .kpi .v { font-size: 24px; }
+    .kpi { flex-direction: column; gap: 10px; }
+    .cartao { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/><circle cx="12" cy="12" r="9.5"/></symbol>
+  <symbol id="i-grade" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-pino" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-territorio" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-hospital" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M12 7.5v6M9 10.5h6M10 21v-3.5h4V21"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M12 11.5v5M9.5 14h5"/></symbol>
+  <symbol id="i-esteto" viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/></symbol>
+  <symbol id="i-pessoa" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></symbol>
+  <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></symbol>
+  <symbol id="i-pilula" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/></symbol>
+  <symbol id="i-conversa" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-pessoas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.3 3 5.2"/></symbol>
+  <symbol id="i-caminhao" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  <symbol id="i-colunas" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5zM5.5 9v9M10 9v9M14 9v9M18.5 9v9M3 20.5h18"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-leito" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></symbol>
+  <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M21 20H3"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.500-7-4.5-7-9V6z"/></symbol>
+  <symbol id="i-moeda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.4c-.5-1-1.500-1.600-2.800-1.600-1.600 0-2.800.8-2.800 2.100 0 3 5.800 1.300 5.800 4.300 0 1.300-1.300 2.200-3 2.200-1.400 0-2.600-.6-3.100-1.700M12 6v1.800M12 16.400V18"/></symbol>
+  <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.3"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/></symbol>
+</svg>
+
+<header>
+  <div class="topo">
+    <a class="marca" href="#/"><span class="selo"><svg class="ic"><use href="#i-logo"/></svg></span><span>Saúde no Acre</span></a>
+    <nav id="nav" aria-label="Seções"></nav>
+    <div class="busca">
+      <svg class="ic"><use href="#i-lupa"/></svg>
+      <input type="search" id="q" placeholder="Buscar município, unidade ou CNES" aria-label="Buscar município, unidade ou CNES" autocomplete="off">
+      <div id="achados"></div>
+    </div>
+    <button class="tema-btn" id="tema" title="Alternar tema claro e escuro" aria-label="Alternar tema claro e escuro"><svg class="ic"><use href="#i-lua"/></svg></button>
+  </div>
+</header>
+<main id="app"></main>
+<footer>Protótipo em construção. Fonte principal: CNES, Ministério da Saúde, consulta em <span id="pe-data"></span>.
+  Cada número indica de onde veio e quando foi consultado; detalhes em <a href="#/dados">Dados e método</a>.</footer>
+
+<script>
+const D = /*DADOS*/null;
+const dBR = s => s ? s.split("-").reverse().join("/") : "—";
+const DATA = dBR(D.retrato);
+const GES = ["Gestão estadual", "Gestão municipal", "Gestão dupla"], NATN = ["Pública", "Empresa privada", "Sem fins lucrativos"];
+const RECORTES = { pub: ["Rede pública", [0]], priv: ["Privada", [1]], sfl: ["Sem fins lucrativos", [2]], todas: ["Todas", [0, 1, 2]] };
+const GESTAO = ["estadual", "municipal", "dupla (estadual e municipal)"];
+const rotulo = e => NATN[e.nat] + " · gestão " + GESTAO[e.ges];
+let RECORTE = "pub"; try { RECORTE = sessionStorage.getItem("recorte") || "pub"; } catch (_) {}
+if (!RECORTES[RECORTE]) RECORTE = "pub";
+const noRecorte = e => RECORTES[RECORTE][1].includes(e.nat);
+// cor = gestão no SUS (0 estadual azul, 1 municipal verde, 2 dupla cinza); chave 3 a 5 = mesma gestão em estabelecimento não público, desenhado vazado
+const corCat = c => "var(--c" + c % 3 + ")";
+const bola = c => c > 2 ? `<span class="bola oco" style="border-color:${corCat(c)}"></span>` : `<span class="bola" style="background:${corCat(c)}"></span>`;
+const ORIGEM = ["coordenada do cadastro", "endereço geocodificado (número)", "endereço geocodificado (rua)", "ponto da Prefeitura de Rio Branco (RBGeo)"];
+const GI = ["casa", "hospital", "esteto", "pessoa", "pulso", "pilula", "conversa", "pessoas", "caminhao", "colunas"];
+const K = Math.cos(9 * Math.PI / 180);
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => n.toLocaleString("pt-BR");
+const pct = (a, b) => b ? (100 * a / b).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "—";
+const dec1 = x => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const taxa = (n, p, base = 1e4) => p ? dec1(base * n / p) : "—";
+const POP = D.mun.reduce((a, m) => a + m.p, 0);
+const fontePop = () => `IBGE, população residente estimada de ${D.popAno}`;
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const ic = (n, c = "") => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const chipG = (g, extra = "") => `<span class="chip g" style="--k:var(--g${g});${extra}">${ic(GI[g])}</span>`; // ícone do grupo sobre a cor do grupo
+let MODO_COR = "tipo"; try { MODO_COR = sessionStorage.getItem("modocor") === "ges" ? "ges" : "tipo"; } catch (_) {}
+const fonte = (txt = "CNES, API de dados abertos do Ministério da Saúde") =>
+  `<p class="fonte">${ic("info")}<span>Fonte: ${txt} · consulta em ${DATA}</span></p>`;
+
+const E = D.pontos.map(p => ({ tem: p[2] >= 0, lon: p[0], lat: p[1], x: p[0] * K, y: -p[1], f: p[2], m: p[3], cnes: p[4], nome: p[5] || "(sem nome)",
+  tipo: D.tipos[p[6]][0], g: D.tipos[p[6]][1], nat: p[7], nj: p[15], ges: "EMD".indexOf(p[16]), cat: "EMD".indexOf(p[16]) + (p[7] ? 3 : 0), des: p[8], sus: p[9], rua: p[10], nro: p[11], bairro: p[12], cep: p[13], atu: p[14],
+  k: norm(p[5] || "") + " " + p[4] }));
+const LM = D.leitos.meses, ULT = LM.length - 1;
+const mesBR = c => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][+c.slice(4) - 1] + "/" + c.slice(0, 4);
+E.forEach(e => { e.lt = D.leitos.u[e.cnes] || null; e.l = e.lt && e.lt.s[ULT]; }); // e.l = [existentes, SUS, UTI, UTI SUS] na última competência
+const somaL = (l, k = ULT) => l.reduce((a, e) => { const v = e.lt && e.lt.s[k]; if (v) v.forEach((x, i) => a[i] += x); return a; }, [0, 0, 0, 0]);
+const fonteLeitos = () => fonte(`Ministério da Saúde, Portal de Dados Abertos do SUS, conjunto Hospitais e Leitos (CNES), competência ${mesBR(LM[ULT])}, arquivo atualizado em 20/11/2026`);
+const POR_CNES = Object.fromEntries(E.map(e => [e.cnes, e]));
+const ATIVOS = E.filter(e => !e.des);
+const POL = D.polig.map(aneis => aneis.map(a => a.map(([lon, lat]) => [lon * K, -lat])));
+const CAIXA = POL.map(aneis => { let b = [1e9, 1e9, -1e9, -1e9];
+  for (const a of aneis) for (const [x, y] of a) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+  return b; });
+const CENTRO = POL.map(aneis => { let melhor = [0, 0, 0];
+  for (const a of aneis) { let A = 0, X = 0, Y = 0;
+    for (let i = 0, j = a.length - 1; i < a.length; j = i++) { const k = a[j][0] * a[i][1] - a[i][0] * a[j][1]; A += k; X += (a[j][0] + a[i][0]) * k; Y += (a[j][1] + a[i][1]) * k; }
+    if (Math.abs(A) > Math.abs(melhor[2])) melhor = [X / (3 * A), Y / (3 * A), A]; }
+  return melhor; });
+
+/* ---------- componentes ---------- */
+const kpi = (icone, rot, val, det) => `<div class="cartao kpi"><span class="chip">${ic(icone)}</span><div><div class="rot">${rot}</div><div class="v">${fmt(val)}</div><div class="det">${det}</div></div></div>`;
+
+function barras(lista, link) { // um matiz: a barra mede quantidade
+  const max = Math.max(1, ...D.grupos.map((_, g) => lista.filter(e => e.g === g).length));
+  return `<div class="barras">` + D.grupos.map((nome, g) => { const n = lista.filter(e => e.g === g).length;
+    const miolo = `${chipG(g)}<span class="rot">${nome}</span><span class="trilho"><span class="fio" style="display:block;width:${100 * n / max}%;background:var(--g${g})"></span></span><span class="n">${fmt(n)}</span>`;
+    return link ? `<a class="barra" href="${link(g)}" title="${nome}: ${fmt(n)} (${pct(n, lista.length)})">${miolo}</a>`
+                : `<div class="barra" title="${nome}: ${fmt(n)} (${pct(n, lista.length)})">${miolo}</div>`; }).join("") + `</div>`;
+}
+
+function pilha(lista, nomes, chave, cor) {
+  const c = nomes.map((_, i) => lista.filter(e => e[chave] === i).length), t = lista.length, ks = nomes.map((_, i) => i).filter(i => c[i]);
+  return `<div class="pilha" role="img" aria-label="Distribuição">${ks.map(i => `<span style="flex:${c[i]};background:${cor(i)}" title="${nomes[i]}: ${fmt(c[i])} (${pct(c[i], t)})"></span>`).join("")}</div>
+    <div class="leg">${ks.map(i => `<div><span class="bola" style="background:${cor(i)}"></span><span>${nomes[i]}</span><span class="n">${fmt(c[i])}</span><span class="p">${pct(c[i], t)}</span></div>`).join("")}</div>`;
+}
+function natureza(lista) { // gestão no SUS; no recorte "Todas", também a natureza (tons neutros: não é a codificação de cor do mapa)
+  if (!lista.length) return `<div class="vazio">Nenhum estabelecimento neste recorte.</div>`;
+  return pilha(lista, GES, "ges", corCat) + (RECORTE === "todas" ? `<h2 style="margin:20px 0 12px">Natureza</h2>` + pilha(lista, NATN, "nat", i => ["var(--text)", "var(--text-3)", "var(--border)"][i]) : "");
+}
+
+const itemUnidade = e => `<a class="item" href="#/unidade/${e.cnes}" data-c="${e.cnes}">${chipG(e.g)}<span class="tx"><span class="nm">${esc(e.nome)}</span>
+  <span class="sb">${bola(e.cat)}${esc(e.tipo)} · ${esc(D.mun[e.m].n)}${e.l ? " · " + fmt(e.l[0]) + " leitos" : ""}${e.des ? " · com registro de desabilitação" : ""}${e.tem ? "" : " · sem ponto"}</span></span></a>`;
+
+function tabelaOrd(caixa, linhas, cols, href) { // tabela ordenável; a primeira coluna é o nome, com link
+  let ord = 0, desc = false;
+  function pinta() {
+    const v = x => cols[ord].v(x), o = linhas.slice().sort((a, b) => (typeof v(a) === "string" ? v(a).localeCompare(v(b), "pt-BR") : v(a) - v(b)) * (desc ? -1 : 1));
+    caixa.innerHTML = `<div class="rolagem"><table class="tabela"><thead><tr>${cols.map((c, k) => `<th class="${c.txt ? "" : "d"}"><button data-k="${k}" class="${k === ord ? "on" : ""}" title="Ordenar por ${c.t}">${c.t}${k === ord ? (desc ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead>
+      <tbody>${o.map(x => `<tr>${cols.map((c, k) => `<td class="${c.txt ? "" : "d"}">${k ? (c.f || (y => y))(c.v(x)) : `<a href="${href(x)}"><b>${esc(c.v(x))}</b></a>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    caixa.querySelectorAll("th button").forEach(b => b.onclick = () => { const k = +b.dataset.k; if (k === ord) desc = !desc; else { ord = k; desc = !cols[k].txt; } pinta(); });
+  }
+  pinta();
+}
+const tabelaMun = (caixa, A, cols) => tabelaOrd(caixa, D.mun.map((m, i) => ({ i, n: m.n, r: m.r, p: m.p, l: A.filter(e => e.m === i) })), cols, x => "#/municipio/" + D.mun[x.i].c);
+const COLS_MUN = () => [
+  { t: "Município", txt: 1, v: x => x.n }, { t: "Região de saúde", txt: 1, v: x => x.r, f: esc },
+  { t: "População", v: x => x.p, f: fmt }, { t: "Estabelecimentos", v: x => x.l.length, f: fmt },
+  { t: "Por 10 mil hab.", v: x => 1e4 * x.l.length / x.p, f: dec1 },
+  { t: "Atenção básica", v: x => x.l.filter(e => e.g === 0).length, f: fmt },
+  { t: "At. básica por 10 mil hab.", v: x => 1e4 * x.l.filter(e => e.g === 0).length / x.p, f: dec1 },
+  { t: "Hospitais e urgência", v: x => x.l.filter(e => e.g === 1).length, f: fmt },
+  { t: "Leitos", v: x => somaL(x.l)[0], f: fmt }, { t: "Leitos por mil hab.", v: x => 1e3 * somaL(x.l)[0] / x.p, f: dec1 }];
+
+const segRecorte = () => `<div class="recorte"><span>Recorte</span><div class="seg" id="seg">${Object.entries(RECORTES).map(([k, [t]]) => `<button data-r="${k}" class="${k === RECORTE ? "on" : ""}">${t}</button>`).join("")}</div>
+  <span>Pessoas físicas não entram no painel.</span></div>`;
+const ligarRecorte = () => $("seg").querySelectorAll("button").forEach(b => b.onclick = () => { RECORTE = b.dataset.r; try { sessionStorage.setItem("recorte", RECORTE); } catch (_) {} const y = scrollY; rota(); scrollTo(0, y); });
+
+function listaUnidades(caixa, itens, limite = 120) {
+  const ord = itens.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  caixa.innerHTML = ord.length ? ord.slice(0, limite).map(itemUnidade).join("") +
+    (ord.length > limite ? `<div class="vazio">Mostrando ${fmt(limite)} de ${fmt(ord.length)}. Refine os filtros ou a busca para ver os demais.</div>` : "")
+    : `<div class="vazio">Nenhum estabelecimento neste recorte.</div>`;
+}
+
+/* ---------- mapa (MapLibre + fundo OpenStreetMap) ---------- */
+const TEM_ML = typeof maplibregl !== "undefined";
+const estiloMapa = () => "https://tiles.openfreemap.org/styles/" + (document.documentElement.dataset.theme === "dark" ? "dark" : "positron");
+const GEO_MUN = { type: "FeatureCollection", features: D.polig.flatMap((aneis, m) => aneis.map(a => ({ type: "Feature", properties: { m }, geometry: { type: "Polygon", coordinates: [a] } }))) };
+const BBOX = D.polig.map(aneis => { let b = [180, 90, -180, -90];
+  for (const a of aneis) for (const [x, y] of a) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+  return b; });
+const caixa = foco => { let b = [180, 90, -180, -90];
+  BBOX.forEach((c, m) => { if (!foco || foco(m)) b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[2]), Math.max(b[3], c[3])]; });
+  return [[b[0], b[1]], [b[2], b[3]]]; };
+const fc = l => ({ type: "FeatureCollection", features: l.filter(e => e.tem).map(e => ({ type: "Feature", properties: { c: e.cnes, k: e.cat, g: e.g }, geometry: { type: "Point", coordinates: [e.lon, e.lat] } })) });
+let mapas = [];
+
+/* o: itens(), foco(m), munSel, marca, aoUnidade(e), aoVarios(lista), aoMun(m), aoMover() */
+function criarMapa(el, o) {
+  if (!TEM_ML) { el.innerHTML = `<div class="vazio">O mapa precisa de conexão com a internet para carregar o fundo de ruas (OpenStreetMap).</div>`; return { atualizar() {}, enquadrar() {}, selecionar() {}, realcar() {}, mun() {}, visiveis: l => l, tema() {}, destruir() {} }; }
+  const map = new maplibregl.Map({ container: el, style: estiloMapa(), bounds: caixa(o.foco), fitBoundsOptions: { padding: 36 }, maxZoom: 18, minZoom: 4, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true } });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.FullscreenControl(), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+  const modo = document.createElement("div"); modo.className = "modocor"; modo.setAttribute("role", "group"); modo.setAttribute("aria-label", "Cor dos pontos");
+  const pintaModo = () => { modo.innerHTML = [["tipo", "Cor por tipo"], ["ges", "Cor por gestão"]].map(([k, t]) => `<button data-k="${k}" class="${k === MODO_COR ? "on" : ""}">${t}</button>`).join(""); const leg = el.parentNode.querySelector(".legmapa"); if (leg) leg.innerHTML = legendaMapa(); };
+  modo.onclick = ev => { const b = ev.target.closest("button"); if (!b) return; MODO_COR = b.dataset.k; try { sessionStorage.setItem("modocor", MODO_COR); } catch (_) {} mapas.forEach(m => m.cor && m.cor()); };
+  pintaModo();
+  const bt = document.createElement("button"); bt.className = "vertudo"; bt.innerHTML = ic("territorio") + "Ver tudo"; bt.onclick = () => enquadrar();
+  map.addControl({ onAdd() { const d = document.createElement("div"); d.className = "maplibregl-ctrl"; d.style.display = "flex"; d.append(bt, modo); return d; }, onRemove() {} }, "top-left");
+  const exprImg = () => MODO_COR === "tipo" ? ["concat", "t-", ["get", "g"], "-", ["case", [">", ["get", "k"], 2], "1", "0"]] : ["concat", "g-", ["get", "g"], "-", ["get", "k"]];
+  let vez = 0;
+  async function imagens() { // um marcador por grupo de tipo: disco na cor + ícone; vazado = não público
+    const sup = css("--surface"), lista = [];
+    D.grupos.forEach((_, g) => { for (const oco of [0, 1]) lista.push([`t-${g}-${oco}`, GI[g], css("--g" + g), oco]);
+      for (let k = 0; k < 6; k++) lista.push([`g-${g}-${k}`, GI[g], css("--c" + k % 3), k > 2]); });
+    await Promise.all(lista.map(async ([nome, icone, cor, oco]) => { const img = new Image(64, 64);
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="${oco ? sup : cor}" stroke="${oco ? cor : sup}" stroke-width="${oco ? 2.6 : 2}"/><g transform="translate(8.2 8.2) scale(.65)" fill="none" stroke="${oco ? cor : "#fff"}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${document.getElementById("i-" + icone).innerHTML}</g></svg>`);
+      await img.decode(); try { map.hasImage(nome) ? map.updateImage(nome, img) : map.addImage(nome, img, { pixelRatio: 2 }); } catch (_) {} }));
+  }
+  let aneis = {};
+  const limpaAneis = () => { Object.values(aneis).forEach(m => m.remove()); aneis = {}; };
+  function anel(q) { // composição do agrupamento na cor de cada grupo; o número é o total
+    const n = q.point_count, R = n >= 200 ? 30 : n >= 50 ? 25 : n >= 10 ? 20 : 16, w = R > 20 ? 7 : 6, r = R - w / 2, C = 2 * Math.PI * r;
+    const partes = (MODO_COR === "tipo" ? D.grupos.map((_, g) => [q["g" + g], `var(--g${g})`]) : [0, 1, 2].map(i => [q["e" + i], `var(--c${i})`])).filter(x => x[0]);
+    let ac = 0; const arcos = partes.map(([v, cor]) => { const a = C * v / n, o = `<circle cx="${R}" cy="${R}" r="${r}" fill="none" stroke="${cor}" stroke-width="${w}" stroke-dasharray="${Math.max(0, a - (partes.length > 1 ? 1.5 : 0))} ${C}" stroke-dashoffset="${-ac}" transform="rotate(-90 ${R} ${R})"/>`; ac += a; return o; }).join("");
+    const d = document.createElement("div"); d.className = "anel";
+    d.innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R}" fill="var(--surface)"/>${arcos}<text x="${R}" y="${R}" text-anchor="middle" dominant-baseline="central">${n >= 1000 ? dec1(n / 1000) + " mil" : n}</text></svg>`;
+    return d; }
+  function aneisVisiveis() { if (!pronto || !map.isSourceLoaded("u")) return;
+    const novos = {};
+    for (const f of map.querySourceFeatures("u")) { const q = f.properties; if (!q.cluster || novos[q.cluster_id]) continue;
+      novos[q.cluster_id] = aneis[q.cluster_id] || new maplibregl.Marker({ element: anel(q) }).setLngLat(f.geometry.coordinates).addTo(map); }
+    for (const id in aneis) if (!novos[id]) aneis[id].remove();
+    aneis = novos; }
+  map.on("render", aneisVisiveis);
+  const pop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 16 });
+  let sel = o.marca || null, hov = null, munSel = o.munSel ?? -1, pronto = false;
+  const um = e => ({ type: "FeatureCollection", features: e && e.tem ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [e.lon, e.lat] } }] : [] });
+
+  function montar() {
+    const c = i => css("--c" + i), sup = css("--surface"), tx = css("--text");
+    map.addSource("mun", { type: "geojson", data: GEO_MUN });
+    map.addLayer({ id: "mun-f", type: "fill", source: "mun", paint: { "fill-color": css("--brand-text"), "fill-opacity": 0.02 } });
+    map.addLayer({ id: "mun-l", type: "line", source: "mun", paint: { "line-color": css("--text-3"), "line-width": 1, "line-opacity": 0.7 } });
+    map.addLayer({ id: "mun-s", type: "line", source: "mun", filter: ["==", ["get", "m"], munSel], paint: { "line-color": css("--brand-text"), "line-width": 3 } });
+    map.addSource("u", { type: "geojson", data: fc(o.itens()), cluster: true, clusterRadius: 40, clusterMaxZoom: 13,
+      clusterProperties: Object.fromEntries([...D.grupos.map((_, g) => ["g" + g, ["+", ["case", ["==", ["get", "g"], g], 1, 0]]]), ...[0, 1, 2].map(i => ["e" + i, ["+", ["case", ["==", ["%", ["get", "k"], 3], i], 1, 0]]])]) });
+    map.addLayer({ id: "cl", type: "circle", source: "u", filter: ["has", "point_count"], paint: { "circle-opacity": 0, "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 25, 200, 30] } }); // só área de clique; o desenho é o anel
+    const esta = ++vez;
+    imagens().then(() => { if (esta !== vez || !map.getSource("u")) return;
+      map.addLayer({ id: "pt", type: "symbol", source: "u", filter: ["!", ["has", "point_count"]], layout: { "icon-image": exprImg(),
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.58, 12, 0.74, 16, 0.95], "icon-allow-overlap": true, "icon-ignore-placement": true } });
+      map.addSource("h", { type: "geojson", data: um(hov) });
+      map.addLayer({ id: "h", type: "circle", source: "h", paint: { "circle-radius": 17, "circle-color": tx, "circle-opacity": 0.1, "circle-stroke-color": tx, "circle-stroke-width": 1.5 } });
+      map.addSource("s", { type: "geojson", data: um(sel) });
+      map.addLayer({ id: "s", type: "circle", source: "s", paint: { "circle-radius": 19, "circle-opacity": 0, "circle-stroke-color": tx, "circle-stroke-width": 3 } });
+      pronto = true; dados("u", fc(o.itens())); }).catch(() => {});
+  }
+  map.on("style.load", montar);
+
+  const perto = p => { const fs = map.queryRenderedFeatures([[p.x - 9, p.y - 9], [p.x + 9, p.y + 9]], { layers: ["pt"] });
+    return [...new Set(fs.map(f => f.properties.c))].map(c => POR_CNES[c]); };
+  const padrao = e => { location.hash = "#/rede?u=" + e.cnes; };
+  map.on("click", async ev => {
+    if (!pronto) return;
+    const cl = map.queryRenderedFeatures(ev.point, { layers: ["cl"] })[0];
+    if (cl) { const src = map.getSource("u"), id = cl.properties.cluster_id, z = await src.getClusterExpansionZoom(id);
+      if (z > 17 || map.getZoom() >= 17) { const fs = await src.getClusterLeaves(id, 300, 0); (o.aoVarios || (l => padrao(l[0])))(fs.map(f => POR_CNES[f.properties.c])); }
+      else map.easeTo({ center: cl.geometry.coordinates, zoom: z + 0.4, duration: 500 });
+      return; }
+    const l = perto(ev.point);
+    if (l.length === 1) return (o.aoUnidade || padrao)(l[0]);
+    if (l.length > 1) return (o.aoVarios || (x => padrao(x[0])))(l);
+    const m = map.queryRenderedFeatures(ev.point, { layers: ["mun-f"] })[0];
+    if (m && o.aoMun) o.aoMun(m.properties.m);
+  });
+  map.on("mousemove", ev => {
+    if (!pronto) return;
+    const cl = map.queryRenderedFeatures(ev.point, { layers: ["cl"] })[0], l = cl ? [] : perto(ev.point);
+    map.getCanvas().style.cursor = cl || l.length ? "pointer" : "";
+    if (cl) pop.setLngLat(cl.geometry.coordinates).setHTML(`<b>${fmt(cl.properties.point_count)} estabelecimentos</b><span class="s">Clique para aproximar</span>`).addTo(map);
+    else if (l.length === 1) pop.setLngLat([l[0].lon, l[0].lat]).setHTML(`<b>${esc(l[0].nome)}</b><span class="s">${esc(l[0].tipo)}<br>${rotulo(l[0])}</span>`).addTo(map);
+    else if (l.length) pop.setLngLat([l[0].lon, l[0].lat]).setHTML(`<b>${fmt(l.length)} estabelecimentos neste ponto</b><span class="s">Clique para listar</span>`).addTo(map);
+    else pop.remove();
+  });
+  map.on("mouseout", () => pop.remove());
+  if (o.aoMover) map.on("moveend", () => o.aoMover());
+
+  function enquadrar(foco = o.foco) { map.fitBounds(caixa(foco), { padding: 36, duration: 600 }); }
+  const dados = (id, d) => { const s = pronto && map.getSource(id); s && s.setData(d); };
+  const api = {
+    map, enquadrar,
+    atualizar: () => { limpaAneis(); dados("u", fc(o.itens())); },
+    selecionar(e, voar) { sel = e; dados("s", um(e)); if (e && e.tem && voar) map.flyTo({ center: [e.lon, e.lat], zoom: Math.max(map.getZoom(), 15), duration: 700 }); },
+    realcar(e) { hov = e; dados("h", um(e)); },
+    cor() { pintaModo(); limpaAneis(); pronto && map.setLayoutProperty("pt", "icon-image", exprImg()); map.triggerRepaint(); },
+    mun(m) { munSel = m; pronto && map.setFilter("mun-s", ["==", ["get", "m"], m]); },
+    visiveis(l) { const b = map.getBounds(); return l.filter(e => e.tem && b.contains([e.lon, e.lat])); },
+    tema() { pronto = false; limpaAneis(); map.setStyle(estiloMapa(), { diff: false }); },
+    destruir: () => map.remove()
+  };
+  if (o.marca && o.marca.tem) map.jumpTo({ center: [o.marca.lon, o.marca.lat], zoom: 15 });
+  mapas.push(api); return api;
+}
+/* Mapa de leitos: círculo com área proporcional à quantidade; região -> município -> hospital conforme o zoom;
+   fundo dos municípios pela taxa da região de saúde. o: itens(), medida(), foco(m), aoUnidade(e), aoMover() */
+const MED = [["Leitos existentes", "leitos"], ["Leitos SUS", "leitos SUS"], ["Leitos de UTI", "leitos de UTI"]];
+const baseTaxa = med => med === 2 ? 1e5 : 1e3, rotTaxa = med => med === 2 ? "por 100 mil hab." : "por mil hab.";
+const Z_REG = 6.7, Z_MUN = 9;
+function dadosLeitos(lista, med) {
+  const val = e => e.l ? e.l[med] : 0, H = lista.filter(e => e.l && e.tem);
+  const grupo = (l, nome, extra, reserva) => { const v = l.reduce((a, e) => a + val(e), 0), w = l.filter(e => val(e) > 0);
+    const pos = w.length ? [w.reduce((a, e) => a + e.lon * val(e), 0) / v, w.reduce((a, e) => a + e.lat * val(e), 0) / v] : reserva;
+    return pos && { type: "Feature", properties: { v, n: nome, h: l.length, ...extra }, geometry: { type: "Point", coordinates: pos } }; };
+  const centroMun = m => [(BBOX[m][0] + BBOX[m][2]) / 2, (BBOX[m][1] + BBOX[m][3]) / 2];
+  const regs = D.regioes.map((r, ri) => { const ms = D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0), pp = ms.reduce((a, i) => a + D.mun[i].p, 0);
+    const cs = ms.map(centroMun), meio = [cs.reduce((a, c) => a + c[0], 0) / cs.length, cs.reduce((a, c) => a + c[1], 0) / cs.length];
+    const f = grupo(H.filter(e => ms.includes(e.m)), r, { ri, pp }, meio); f.properties.t = baseTaxa(med) * f.properties.v / pp; return f; });
+  const muns = D.mun.map((m, i) => grupo(H.filter(e => e.m === i), m.n, { m: i, pp: m.p }, null)).filter(f => f && f.properties.v > 0);
+  const hosp = H.filter(e => val(e) > 0).map(e => ({ type: "Feature", properties: { c: e.cnes, k: e.cat, v: val(e), n: e.nome }, geometry: { type: "Point", coordinates: [e.lon, e.lat] } }));
+  const k = 46 / Math.sqrt(Math.max(1, ...regs.map(f => f.properties.v))); // mesma escala nos três níveis
+  for (const f of [...regs, ...muns, ...hosp]) { const q = f.properties; q.r = q.v ? Math.max(5, k * Math.sqrt(q.v)) : 9; q.o = q.r / 12 + 0.35; q.tx = fmt(q.v); }
+  const maxT = Math.max(...regs.map(f => f.properties.t), 0.0001);
+  const fundo = { type: "FeatureCollection", features: GEO_MUN.features.map(f => ({ ...f, properties: { m: f.properties.m, t: regs[D.regioes.indexOf(D.mun[f.properties.m].r)].properties.t } })) };
+  const col = l => ({ type: "FeatureCollection", features: l });
+  return { regs: col(regs), muns: col(muns), hosp: col(hosp), fundo, maxT, k };
+}
+function criarMapaLeitos(el, o) {
+  if (!TEM_ML) { el.innerHTML = `<div class="vazio">O mapa precisa de conexão com a internet para carregar o fundo de ruas (OpenStreetMap).</div>`; return { atualizar() {}, enquadrar() {}, selecionar() {}, realcar() {}, mun() {}, visiveis: l => l, tema() {}, destruir() {}, info: () => null }; }
+  const map = new maplibregl.Map({ container: el, style: estiloMapa(), bounds: caixa(o.foco), fitBoundsOptions: { padding: 36 }, maxZoom: 18, minZoom: 4, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true } });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.FullscreenControl(), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+  const bt = document.createElement("button"); bt.className = "vertudo"; bt.innerHTML = ic("territorio") + "Ver tudo"; bt.onclick = () => map.fitBounds(caixa(o.foco), { padding: 36, duration: 600 });
+  map.addControl({ onAdd() { const d = document.createElement("div"); d.className = "maplibregl-ctrl"; d.append(bt); return d; }, onRemove() {} }, "top-left");
+  const pop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14 });
+  let pronto = false, G = dadosLeitos(o.itens(), o.medida()), sel = null, hov = null;
+  const raio = e => { const f = G.hosp.features.find(h => h.properties.c === e.cnes); return (f ? f.properties.r : 5) + 5; };
+  const um = e => ({ type: "FeatureCollection", features: e && e.tem ? [{ type: "Feature", properties: { r: raio(e) }, geometry: { type: "Point", coordinates: [e.lon, e.lat] } }] : [] });
+  const escuro = () => document.documentElement.dataset.theme === "dark";
+  const rampa = () => ["interpolate", ["linear"], ["get", "t"], 0, escuro() ? "#1b2c31" : "#e6f1f3", G.maxT, escuro() ? "#58b6cc" : "#1a6d85"];
+
+  function montar() {
+    const c = i => css("--c" + i), sup = css("--surface"), tx = css("--text"), agg = css("--cluster");
+    map.addSource("fundo", { type: "geojson", data: G.fundo });
+    map.addLayer({ id: "fundo", type: "fill", source: "fundo", paint: { "fill-color": rampa(), "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0.72, 9, 0.4, 11, 0.12] } });
+    map.addLayer({ id: "fundo-l", type: "line", source: "fundo", paint: { "line-color": css("--text-3"), "line-width": 0.8, "line-opacity": 0.6 } });
+    const nivel = (id, min, max, cor, borda, larg) => {
+      map.addSource(id, { type: "geojson", data: G[id] });
+      map.addLayer({ id, type: "circle", source: id, minzoom: min, maxzoom: max, layout: { "circle-sort-key": ["-", ["get", "v"]] }, paint: { "circle-radius": ["get", "r"], "circle-color": cor, "circle-opacity": ["case", ["==", ["get", "v"], 0], 0, 0.82],
+        "circle-stroke-color": borda, "circle-stroke-width": larg } });
+      map.addLayer({ id: id + "-n", type: "symbol", source: id, minzoom: min, maxzoom: max, filter: [">=", ["get", "r"], 11], layout: { "text-field": ["get", "tx"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-allow-overlap": true, "symbol-sort-key": ["-", ["get", "v"]] },
+        paint: { "text-color": id === "hosp" ? ["match", ["get", "k"], 0, "#ffffff", 1, "#ffffff", 2, "#ffffff", tx] : ["case", ["==", ["get", "v"], 0], tx, "#ffffff"],
+          "text-halo-color": id === "hosp" ? cor : agg, "text-halo-width": ["case", ["==", ["get", "v"], 0], 0, 1.4] } });
+    };
+    const aro = escuro() ? tx : sup; // no escuro o fundo tem o tom do círculo: o aro claro separa
+    nivel("regs", 0, Z_REG, agg, ["case", ["==", ["get", "v"], 0], agg, aro], 2);
+    nivel("muns", Z_REG, Z_MUN, agg, aro, 2);
+    nivel("hosp", Z_MUN, 24, ["match", ["get", "k"], 0, c(0), 1, c(1), 2, c(2), sup], ["match", ["get", "k"], 3, c(0), 4, c(1), 5, c(2), sup], ["match", ["get", "k"], 3, 3, 4, 3, 5, 3, 2]);
+    for (const [id, min, max] of [["regs", 0, Z_REG], ["muns", Z_REG, Z_MUN]])
+      map.addLayer({ id: id + "-t", type: "symbol", source: id, minzoom: min, maxzoom: max, layout: { "text-field": ["get", "n"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-variable-anchor": ["top"], "text-radial-offset": ["get", "o"], "text-allow-overlap": id === "regs" },
+        paint: { "text-color": tx, "text-halo-color": sup, "text-halo-width": 1.6 } });
+    map.addSource("h", { type: "geojson", data: um(hov) });
+    map.addLayer({ id: "h", type: "circle", source: "h", paint: { "circle-radius": ["get", "r"], "circle-color": tx, "circle-opacity": 0.08, "circle-stroke-color": tx, "circle-stroke-width": 1.5 } });
+    map.addSource("s", { type: "geojson", data: um(sel) });
+    map.addLayer({ id: "s", type: "circle", source: "s", paint: { "circle-radius": ["get", "r"], "circle-opacity": 0, "circle-stroke-color": tx, "circle-stroke-width": 3 } });
+    pronto = true;
+  }
+  map.on("style.load", montar);
+  const alvo = p => pronto && map.queryRenderedFeatures(p, { layers: ["hosp", "muns", "regs"] })[0];
+  map.on("mousemove", ev => { const f = alvo(ev.point); map.getCanvas().style.cursor = f ? "pointer" : "";
+    if (!f) return pop.remove(); const q = f.properties, med = o.medida(), u = MED[med][1];
+    pop.setLngLat(f.geometry.coordinates).setHTML(f.layer.id === "hosp" ? `<b>${esc(q.n)}</b><span class="s">${fmt(q.v)} ${u}<br>${rotulo(POR_CNES[q.c])}<br>Clique para ver o hospital</span>`
+      : `<b>${esc(q.n)}</b><span class="s">${fmt(q.v)} ${u} em ${fmt(q.h)} ${q.h === 1 ? "hospital" : "hospitais"}<br>${taxa(q.v, q.pp, baseTaxa(med))} ${rotTaxa(med)}<br>Clique para aproximar</span>`).addTo(map); });
+  map.on("mouseout", () => pop.remove());
+  map.on("click", ev => { const f = alvo(ev.point); if (!f) return; const q = f.properties;
+    if (f.layer.id === "hosp") (o.aoUnidade || (e => { location.hash = "#/unidade/" + e.cnes; }))(POR_CNES[q.c]);
+    else if (f.layer.id === "regs") map.fitBounds(caixa(m => D.mun[m].r === q.n), { padding: 50, duration: 700, minZoom: Z_REG + 0.1 });
+    else { const ps = G.hosp.features.filter(h => POR_CNES[h.properties.c].m === q.m).map(h => h.geometry.coordinates); // enquadra os hospitais do município
+      const b = ps.reduce((a, p) => a.extend(p), new maplibregl.LngLatBounds(ps[0], ps[0])), cam = map.cameraForBounds(b, { padding: 90, maxZoom: 13.5 });
+      map.easeTo({ center: cam.center, zoom: Math.max(Z_MUN + 0.3, cam.zoom), duration: 700 }); } });
+  if (o.aoMover) map.on("moveend", () => o.aoMover());
+  const dados = (id, d) => { const s = pronto && map.getSource(id); s && s.setData(d); };
+  const api = { map,
+    enquadrar(foco = o.foco) { map.fitBounds(caixa(foco), { padding: 36, duration: 600 }); },
+    atualizar() { G = dadosLeitos(o.itens(), o.medida()); ["regs", "muns", "hosp", "fundo"].forEach(id => dados(id, G[id])); dados("s", um(sel)); pronto && map.setPaintProperty("fundo", "fill-color", rampa()); },
+    selecionar(e, voar) { sel = e; dados("s", um(e)); if (e && e.tem && voar) map.flyTo({ center: [e.lon, e.lat], zoom: Math.max(map.getZoom(), 13), duration: 700 }); },
+    realcar(e) { hov = e; dados("h", um(e)); }, mun() {},
+    visiveis(l) { const b = map.getBounds(); return l.filter(e => e.tem && b.contains([e.lon, e.lat])); },
+    info: () => G, tema() { pronto = false; map.setStyle(estiloMapa(), { diff: false }); }, destruir: () => map.remove() };
+  mapas.push(api); return api;
+}
+function legendaLeitos(G, med) { // exemplos de tamanho na mesma escala do mapa e a rampa da taxa
+  const mx = Math.max(...G.regs.features.map(f => f.properties.v), 1), ex = [...new Set([mx, mx / 4, mx / 20].map(v => v >= 100 ? Math.round(v / 50) * 50 : Math.max(1, Math.round(v / 5) * 5)))];
+  const escuro = document.documentElement.dataset.theme === "dark";
+  return `<div class="legleitos"><span>Área do círculo = ${MED[med][1]}:</span>${ex.map(v => { const r = Math.max(5, G.k * Math.sqrt(v)); return `<span class="ex"><svg width="${2 * r + 2}" height="${2 * r + 2}"><circle cx="${r + 1}" cy="${r + 1}" r="${r}" fill="var(--cluster)" opacity=".82"/></svg>${fmt(v)}</span>`; }).join("")}
+    <span class="ex">Fundo = ${MED[med][1]} ${rotTaxa(med)} na região: 0 <span class="rampa" style="background:linear-gradient(90deg,${escuro ? "#1b2c31,#58b6cc" : "#e6f1f3,#1a6d85"})"></span> ${dec1(G.maxT)}</span></div>
+    <p class="fonte">${ic("info")}<span>De longe, um círculo por região de saúde; aproximando, por município e depois por hospital (cor = gestão no SUS; vazado = não público). A taxa usa a população de onde o hospital fica.</span></p>`;
+}
+const segMedida = med => `<div class="seg" id="segmed">${MED.map(([t], i) => `<button data-i="${i}" class="${i === med ? "on" : ""}">${t}</button>`).join("")}</div>`;
+
+const irMun = m => { location.hash = "#/municipio/" + D.mun[m].c; };
+const legendaMapa = () => (MODO_COR === "tipo"
+  ? D.grupos.map((n, g) => `<span class="lg">${chipG(g)}${n}</span>`).join("")
+  : [0, 1, 2].map(i => `<span class="lg"><span class="chip g" style="--k:var(--c${i})"></span>${GES[i]}</span>`).join("") + `<span class="lg">o ícone indica o tipo de unidade</span>`)
+  + `<span class="lg"><span class="chip g oco" style="--k:var(--text-2)"></span>vazado = privado ou sem fins lucrativos</span>
+     <span class="nota">Anéis com número agrupam estabelecimentos próximos e mostram a proporção de cada cor no grupo: clique para aproximar.</span>`;
+const fonteMapa = () => fonte("CNES (cadastro e pontos), IBGE (limites municipais), Nominatim (endereços geocodificados), Prefeitura de Rio Branco (6 pontos); mapa de fundo © OpenStreetMap, via OpenFreeMap");
+
+/* ---------- páginas ---------- */
+function vGeral() {
+  const A = ATIVOS.filter(noRecorte), g = k => A.filter(e => e.g === k).length, c = k => A.filter(e => e.ges === k).length, pub = RECORTE === "pub";
+  const regioes = D.regioes.map(r => { const ms = D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0), l = A.filter(e => ms.includes(e.m));
+    return `<a class="cartao mcard" href="#/municipios?r=${encodeURIComponent(r)}"><h3>${r}${ic("seta")}</h3><div class="big num">${fmt(l.length)} <small>estabelecimentos</small></div>
+      <div class="mini"><span>${ic("territorio")}${ms.length} municípios</span><span>${ic("pessoas")}${fmt(ms.reduce((a, i) => a + D.mun[i].p, 0))} hab.</span><span>${ic("hospital")}${fmt(l.filter(e => e.g === 1).length)}</span></div>
+      <div class="mini">${taxa(l.length, ms.reduce((a, i) => a + D.mun[i].p, 0))} estabelecimentos por 10 mil habitantes</div></a>`; }).join("");
+  const tema = (icone, t, d, href) => href ? `<a class="cartao tema" href="${href}"><span class="chip">${ic(icone)}</span><div><h3>${t}</h3><p>${d}</p></div></a>`
+    : `<div class="cartao tema breve"><span class="chip">${ic(icone)}</span><div><h3>${t}</h3><p>${d}</p></div></div>`;
+  return { html: `
+    <section class="heroi"><div><h1>A rede de saúde do Acre, município por município</h1>
+      <p>Onde ficam as unidades, de que tipo são e sob gestão de quem estão no SUS: estado ou municípios.</p></div>
+      <span class="selo-data">${ic("calendario")}Retrato do cadastro em ${DATA}</span></section>
+    ${segRecorte()}
+    <div class="grade g4">
+      ${kpi("pino", "Estabelecimentos", A.length, taxa(A.length, POP) + " por 10 mil habitantes · " + RECORTES[RECORTE][0].toLowerCase())}
+      ${pub ? kpi("colunas", "Sob gestão estadual", c(0), "campo tipo de gestão do cadastro") + kpi("casa", "Sob gestão municipal", c(1), "campo tipo de gestão do cadastro")
+            : kpi("casa", "Atenção básica", g(0), "postos, UBS e academias da saúde") + kpi("pulso", "Atendimento ambulatorial SUS", A.filter(e => e.sus).length, "campo do cadastro marcado como sim")}
+      ${kpi("hospital", "Hospitais e urgência", g(1), fmt(somaL(A)[0]) + " leitos em " + fmt(A.filter(e => e.l).length) + " hospitais (" + mesBR(LM[ULT]) + ")")}
+    </div>
+    <section class="secao"><h2>Mapa da rede <small>clique em um grupo para aproximar, em um ponto para ver a unidade</small></h2>
+      <div class="mapa m" id="mp"></div><div class="legmapa"></div>${fonteMapa()}
+      <p class="fonte">${ic("seta")}<span><a href="#/rede">Abrir o explorador da rede, com lista, filtros e seleção de pontos</a></span></p></section>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Por tipo de unidade</h2>${barras(A, t => "#/rede?t=" + t)}${fonte("CNES; agrupamento dos 39 tipos oficiais em 10 grupos é decisão deste projeto")}</div>
+      <div class="cartao"><h2>Gestão no SUS</h2>${natureza(A)}${fonte("CNES, campo tipo de gestão (estadual, municipal ou dupla); natureza pelo primeiro dígito do código de natureza jurídica")}</div>
+    </div>
+    <section class="secao"><h2>Regiões de saúde</h2><div class="grade g3">${regioes}</div>
+      ${fonte("composição das regiões conferida no PRI da SESACRE; contagens do CNES; " + fontePop())}</section>
+    <section class="secao"><h2>Temas</h2><div class="grade gcards">
+      ${tema("pino", "Rede", "Explorador com mapa, filtros e ficha de cada unidade", "#/rede")}
+      ${tema("territorio", "Municípios", "Os 22 municípios, um a um", "#/municipios")}
+      ${tema("relogio", "Fila de regulação", fmt(D.fila.total) + " registros aguardando; por município, risco, procedimento e idade", "#/fila")}
+      ${tema("leito", "Leitos", "Leitos por hospital, SUS e UTI, mês a mês", "#/leitos")}
+      ${tema("grafico", "Produção", "Ainda sem dado carregado")}
+      ${tema("escudo", "Vigilância", "Ainda sem dado carregado")}
+      ${tema("moeda", "Finanças", "Ainda sem dado carregado")}
+    </div></section>`,
+    depois() { ligarRecorte(); criarMapa($("mp"), { itens: () => A }); } };
+}
+
+function vRede(q) {
+  const f = { r: q.get("r") || "", m: q.get("m") || "", t: q.get("t") || "", s: q.has("s") ? q.get("s") : "0", sus: q.get("sus") || "", q: q.get("q") || "" };
+  let cats = q.has("c") ? q.get("c").split(",").filter(Boolean).map(Number) : RECORTES[RECORTE][1].slice(), gs = q.has("g") ? q.get("g").split(",").filter(Boolean).map(Number) : [0, 1, 2];
+  let base = [], sel = [], mapa, aba = "area", unidade = POR_CNES[q.get("u")] || null, varios = null, modo = q.get("v") === "l" ? "l" : "u", med = +q.get("med") || 0;
+  if (unidade) { if (unidade.des) f.s = ""; if (!cats.includes(unidade.nat)) cats.push(unidade.nat); if (!gs.includes(unidade.ges)) gs.push(unidade.ges); }
+  const noFoco = m => (!f.r || D.mun[m].r === f.r) && (f.m === "" || m === +f.m);
+  const op = (v, t, a) => `<option value="${v}"${String(a) === String(v) ? " selected" : ""}>${t}</option>`;
+  const opMun = () => op("", "Todos", f.m) + D.mun.map((m, i) => !f.r || m.r === f.r ? op(i, m.n, f.m) : "").join("");
+  const nFiltros = () => ["r", "m", "t", "sus"].filter(k => f[k] !== "").length + (f.s !== "0" ? 1 : 0);
+  return { html: `
+    <div class="titulo"><div><h1>Explorador da rede</h1><p>Aproxime o mapa, filtre e clique em um ponto para ver a unidade. A lista acompanha a área visível do mapa.</p></div>
+      <span class="selo-data">${ic("calendario")}Retrato em ${DATA}</span></div>
+    <div class="rede">
+      <div class="cartao painel-lado">
+        <div class="filtros">
+          <input type="search" id="fq" value="${esc(f.q)}" placeholder="Buscar por nome ou CNES" aria-label="Buscar por nome ou CNES">
+          <details id="fdet"${nFiltros() ? " open" : ""}><summary>Filtros <span class="n" id="fn"></span></summary><div class="gradef">
+            <label>Região de saúde<select id="fr">${op("", "Todas", f.r)}${D.regioes.map(r => op(r, r, f.r)).join("")}</select></label>
+            <label>Município<select id="fm">${opMun()}</select></label>
+            <label class="larg">Tipo de unidade<select id="ft">${op("", "Todos", f.t)}${D.grupos.map((g, i) => op(i, g, f.t)).join("")}</select></label>
+            <label>Situação no cadastro<select id="fs">${op("0", "Sem desabilitação", f.s)}${op("1", "Com desabilitação", f.s)}${op("", "Todos", f.s)}</select></label>
+            <label>Ambulatorial SUS<select id="fsus">${op("", "Todos", f.sus)}${op("1", "Sim", f.sus)}${op("0", "Não", f.sus)}</select></label>
+          </div></details>
+        </div>
+        <div id="corpo" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+      </div>
+      <div><div class="chips" style="margin-bottom:8px"><div class="seg" id="modo"><button data-m="u">Unidades</button><button data-m="l">Leitos</button></div><span id="medx"></span></div>
+        <div class="chips" id="chips"></div><div class="mapa g" id="mp"></div><div id="legx"></div>${fonteMapa()}</div>
+    </div>`,
+    depois() {
+      const passa = e => noFoco(e.m) && (f.t === "" || e.g === +f.t) && (f.s === "" || e.des === +f.s) && (f.sus === "" || e.sus === +f.sus) && (!f.q || e.k.includes(norm(f.q)));
+      const corpo = $("corpo");
+      function url() {
+        const p = new URLSearchParams(); for (const k in f) if (k === "s" ? f.s !== "0" : f[k] !== "") p.set(k, f[k]);
+        if (cats.slice().sort().join() !== RECORTES[RECORTE][1].slice().sort().join()) p.set("c", cats.slice().sort().join(","));
+        if (gs.length < 3) p.set("g", gs.slice().sort().join(","));
+        if (unidade) p.set("u", unidade.cnes);
+        if (modo === "l") { p.set("v", "l"); if (med) p.set("med", med); }
+        history.replaceState(null, "", "#/rede" + (p.toString() ? "?" + p : ""));
+      }
+      function chips() {
+        const noNat = base.filter(e => cats.includes(e.nat)), noGes = base.filter(e => gs.includes(e.ges));
+        $("chips").innerHTML = GES.map((n, i) => `<button class="chipf" data-g="${i}" aria-pressed="${gs.includes(i)}" title="Mostrar ou ocultar: ${n}">${bola(i)}${n} <span class="q">${fmt(noNat.filter(e => e.ges === i).length)}</span></button>`).join("") +
+          `<span style="width:1px;height:20px;background:var(--line);margin:0 4px"></span>` +
+          NATN.map((n, i) => `<button class="chipf" data-c="${i}" aria-pressed="${cats.includes(i)}" title="Mostrar ou ocultar: ${n}">${n} <span class="q">${fmt(noGes.filter(e => e.nat === i).length)}</span></button>`).join("");
+        const alterna = (l, i) => l.includes(i) ? l.filter(x => x !== i) : [...l, i];
+        $("chips").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { gs = alterna(gs, +b.dataset.g); recalc(); });
+        $("chips").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { cats = alterna(cats, +b.dataset.c); recalc(); });
+        $("fn").textContent = nFiltros() || ""; $("fn").style.display = nFiltros() ? "" : "none";
+      }
+      function lista() {
+        if (unidade) { const e = unidade, m = D.mun[e.m], end = [e.rua, e.nro].filter(Boolean).join(", ");
+          corpo.innerHTML = `<div class="detalhe"><button class="voltar" id="volta">${ic("seta")}Voltar à lista</button>
+            <div class="cab">${chipG(e.g)}<div><h3>${esc(e.nome)}</h3><div style="color:var(--text-2);font-size:13px">${esc(e.tipo)}</div></div></div>
+            <div class="etqs"><span class="etq">${bola(e.cat)}Gestão ${GESTAO[e.ges]}</span><span class="etq">${NATN[e.nat]}</span><span class="etq">Ambulatorial SUS: ${e.sus ? "sim" : "não"}</span>${e.des ? `<span class="etq alerta">Com registro de desabilitação</span>` : ""}</div>
+            <dl><dt>CNES</dt><dd class="num">${e.cnes}</dd><dt>Endereço</dt><dd>${esc(end) || "não informado"}${e.bairro ? "<br>" + esc(e.bairro) : ""}</dd>
+              <dt>Município</dt><dd><a href="#/municipio/${m.c}" style="text-decoration:underline">${esc(m.n)}</a></dd>
+              <dt>Atualizado em</dt><dd class="num">${dBR(e.atu)}</dd><dt>Ponto no mapa</dt><dd>${e.tem ? ORIGEM[e.f] : "sem ponto utilizável"}</dd></dl>
+            <div class="acoes">${e.tem ? `<button class="btn pri" id="aprox">${ic("pino")}Aproximar</button>` : ""}<a class="btn" href="#/unidade/${e.cnes}">Ficha completa ${ic("seta")}</a></div>
+            ${fonte()}</div>`;
+          $("volta").onclick = () => selecionar(null); if (e.tem) $("aprox").onclick = () => mapa.selecionar(e, true); return; }
+        if (varios) { corpo.innerHTML = `<div class="abas"><button class="voltar" id="volta">${ic("seta")}Voltar</button><span style="align-self:center;font-size:13px;color:var(--text-2)"><b>${fmt(varios.length)}</b> estabelecimentos neste ponto</span></div><div class="lista" id="lista"></div>`;
+          $("volta").onclick = () => { varios = null; lista(); }; listaUnidades($("lista"), varios, 300); return ligaLista(); }
+        const semPonto = sel.filter(e => !e.tem), area = mapa.visiveis(noMapa());
+        corpo.innerHTML = `<div class="abas"><button data-a="area" class="${aba === "area" ? "on" : ""}">${modo === "l" ? "Com leitos, na área" : "Na área visível"} <b>${fmt(area.length)}</b></button><button data-a="todos" class="${aba === "todos" ? "on" : ""}">Todos <b>${fmt(sel.length)}</b></button>
+          <button data-a="sem" class="${aba === "sem" ? "on" : ""}">Sem ponto <b>${fmt(semPonto.length)}</b></button></div><div class="lista" id="lista"></div>`;
+        corpo.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { aba = b.dataset.a; lista(); });
+        listaUnidades($("lista"), aba === "area" ? area : aba === "sem" ? semPonto : sel); ligaLista();
+      }
+      function ligaLista() { const L = $("lista");
+        L.onclick = ev => { const a = ev.target.closest("[data-c]"); if (!a) return; ev.preventDefault(); selecionar(POR_CNES[a.dataset.c], true); };
+        L.onmouseover = ev => { const a = ev.target.closest("[data-c]"); mapa.realcar(a ? POR_CNES[a.dataset.c] : null); };
+        L.onmouseleave = () => mapa.realcar(null); }
+      function selecionar(e, voar) { unidade = e; if (e) varios = null; mapa.realcar(null); mapa.selecionar(e, voar); url(); lista(); }
+      function recalc() {
+        base = E.filter(passa); sel = base.filter(e => cats.includes(e.nat) && gs.includes(e.ges)); varios = null;
+        if (unidade && !sel.includes(unidade)) { unidade = null; mapa.selecionar(null); }
+        chips(); url(); mapa.atualizar(); legx(); lista();
+      }
+      const noMapa = () => modo === "l" ? sel.filter(e => e.l) : sel;
+      function legx() { const G = modo === "l" && mapa.info && mapa.info(); $("legx").innerHTML = G ? legendaLeitos(G, med) + fonteLeitos() : modo === "l" ? "" : `<div class="legmapa">${legendaMapa()}</div>`; }
+      function montaMapa() {
+        if (mapa) { mapa.destruir(); mapas = mapas.filter(m => m !== mapa); }
+        $("modo").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === modo));
+        $("medx").innerHTML = modo === "l" ? segMedida(med) : "";
+        if (modo === "l") $("segmed").querySelectorAll("button").forEach(b => b.onclick = () => { med = +b.dataset.i; $("segmed").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); url(); mapa.atualizar(); legx(); });
+        mapa = modo === "l"
+          ? criarMapaLeitos($("mp"), { itens: () => sel, medida: () => med, foco: noFoco, aoUnidade: e => selecionar(e), aoMover: () => { if (!unidade && !varios && aba === "area") lista(); } })
+          : criarMapa($("mp"), { itens: () => sel, foco: noFoco, munSel: f.m === "" ? -1 : +f.m, marca: unidade,
+              aoUnidade: e => selecionar(e), aoVarios: l => { unidade = null; mapa.selecionar(null); varios = l.filter(e => sel.includes(e)); url(); lista(); },
+              aoMover: () => { if (!unidade && !varios && aba === "area") lista(); } });
+        if (unidade) mapa.selecionar(unidade);
+        legx();
+      }
+      $("modo").querySelectorAll("button").forEach(b => b.onclick = () => { modo = b.dataset.m; montaMapa(); url(); lista(); });
+      [["fr", "r"], ["fm", "m"], ["ft", "t"], ["fs", "s"], ["fsus", "sus"]].forEach(([id, k]) => $(id).onchange = () => {
+        f[k] = $(id).value;
+        if (k === "r") { f.m = ""; $("fm").innerHTML = opMun(); }
+        recalc(); if (k === "r" || k === "m") { mapa.mun(f.m === "" ? -1 : +f.m); mapa.enquadrar(noFoco); } });
+      $("fq").oninput = () => { f.q = $("fq").value.trim(); recalc(); };
+      base = E.filter(passa); sel = base.filter(e => cats.includes(e.nat) && gs.includes(e.ges));
+      montaMapa();
+      chips(); url(); lista();
+    } };
+}
+
+function vMunicipios(q) {
+  const alvo = q.get("r"), A = ATIVOS.filter(noRecorte);
+  const cartao = i => { const m = D.mun[i], l = A.filter(e => e.m === i);
+    return `<a class="cartao mcard" href="#/municipio/${m.c}"><h3>${esc(m.n)}${ic("seta")}</h3><div class="big num">${fmt(l.length)} <small>estabelecimentos · ${taxa(l.length, m.p)} por 10 mil hab.</small></div>
+      <div class="mini"><span title="População estimada">${ic("pessoas")}${fmt(m.p)}</span><span title="Atenção básica">${ic("casa")}${fmt(l.filter(e => e.g === 0).length)}</span><span title="Hospitais e urgência">${ic("hospital")}${fmt(l.filter(e => e.g === 1).length)}</span>
+      <span title="Sob gestão estadual">${bola(0)}${fmt(l.filter(e => e.ges === 0).length)}</span><span title="Sob gestão municipal">${bola(1)}${fmt(l.filter(e => e.ges === 1).length)}</span></div></a>`; };
+  return { html: `
+    <div class="titulo"><div><h1>Municípios</h1><p>Os 22 municípios do Acre, agrupados pelas três regiões de saúde. Contagens de estabelecimentos sem registro de desabilitação.</p></div>
+      <span class="selo-data">${ic("calendario")}Retrato em ${DATA}</span></div>
+    ${segRecorte()}
+    ${D.regioes.map(r => `<section class="secao" id="r-${norm(r).replace(/[^a-z]+/g, "-")}"><h2>${r} <small>${D.mun.filter(m => m.r === r).length} municípios</small></h2>
+      <div class="grade gcards">${D.mun.map((m, i) => m.r === r ? cartao(i) : "").join("")}</div></section>`).join("")}
+    <section class="secao"><h2>Comparar municípios <small>clique no título de uma coluna para ordenar</small></h2><div class="cartao" style="padding:6px 8px" id="tmun"></div></section>
+    ${fonte("CNES (contagens); " + fontePop() + "; PRI da SESACRE (regiões de saúde)")}
+    <p class="fonte">${ic("info")}<span>Nos cartões: população, atenção básica, hospitais e urgência, sob gestão estadual (azul) e sob gestão municipal (verde).</span></p>`,
+    depois() { ligarRecorte(); tabelaMun($("tmun"), A, COLS_MUN()); if (alvo) { const s = $("r-" + norm(alvo).replace(/[^a-z]+/g, "-")); s && s.scrollIntoView(); } } };
+}
+
+function vMunicipio(cod) {
+  const i = D.mun.findIndex(m => m.c === cod); if (i < 0) return vNada();
+  const m = D.mun[i], todos = E.filter(e => e.m === i && noRecorte(e)), A = todos.filter(e => !e.des), hosp = A.filter(e => e.g === 1), c = k => A.filter(e => e.ges === k).length;
+  const base = ATIVOS.filter(noRecorte), semPonto = A.filter(e => !e.tem).length;
+  return { html: `
+    <div class="trilha"><a href="#/municipios">Municípios</a><span>/</span><span>${esc(m.r)}</span></div>
+    <div class="titulo"><div><h1>${esc(m.n)}</h1><p>Região de saúde ${esc(m.r)} · ${fmt(m.p)} habitantes (estimativa ${D.popAno}; ${fmt(m.pc)} no Censo ${D.censoAno}) · código IBGE ${m.c}</p></div>
+      <span class="selo-data">${ic("calendario")}Retrato em ${DATA}</span></div>
+    ${segRecorte()}
+    <div class="grade g4">
+      ${kpi("pino", "Estabelecimentos", A.length, taxa(A.length, m.p) + " por 10 mil hab. (estado: " + taxa(base.length, POP) + ")")}
+      ${kpi("colunas", "Sob gestão estadual", c(0), "campo tipo de gestão do cadastro")}
+      ${kpi("casa", "Sob gestão municipal", c(1), "campo tipo de gestão do cadastro")}
+      ${kpi("hospital", "Hospitais e urgência", hosp.length, "hospitais, unidades mistas e pronto atendimento")}
+    </div>
+    <div class="grade g2 bloco">
+      <div><div class="mapa m" id="mp"></div><div class="legmapa"></div></div>
+      <div class="cartao"><h2>Por tipo de unidade</h2>${barras(A, t => `#/rede?m=${i}&t=${t}`)}</div>
+    </div>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Hospitais e urgência</h2>${hosp.length ? `<div class="lista" style="padding:0;max-height:320px">${hosp.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map(itemUnidade).join("")}</div>` : `<div class="vazio">Nenhum estabelecimento deste grupo neste recorte.</div>`}</div>
+      <div class="cartao"><h2>Gestão no SUS</h2>${natureza(A)}</div>
+    </div>
+    <section class="secao"><h2>Leitos <small>competência ${mesBR(LM[ULT])}</small></h2>
+      ${A.some(e => e.l) ? `<div class="grade g4">${kpi("leito", "Leitos existentes", somaL(A)[0], taxa(somaL(A)[0], m.p, 1e3) + " por mil hab. (estado: " + taxa(somaL(base)[0], POP, 1e3) + ")")}
+        ${kpi("pulso", "Leitos SUS", somaL(A)[1], pct(somaL(A)[1], somaL(A)[0]) + " dos leitos")}${kpi("escudo", "Leitos de UTI", somaL(A)[2], fmt(somaL(A)[3]) + " SUS")}
+        ${kpi("hospital", "Hospitais com leitos", A.filter(e => e.l).length, "hospital geral, especializado ou unidade mista")}</div>`
+        : `<div class="cartao"><div class="vazio">Nenhum hospital deste município, neste recorte, consta no arquivo de leitos.</div></div>`}
+      ${fonteLeitos()}</section>
+    <section class="secao"><h2>Todos os estabelecimentos <small>${fmt(A.length)} sem registro de desabilitação · ${fmt(todos.length - A.length)} com registro · ${fmt(semPonto)} sem ponto no mapa</small></h2>
+      <div class="cartao" style="padding:10px"><div style="padding:4px 4px 8px"><input type="search" id="fq" placeholder="Filtrar por nome ou CNES"></div><div class="lista" id="lista" style="max-height:440px;padding:0"></div></div>
+      <p class="fonte">${ic("seta")}<span><a href="#/rede?m=${i}">Abrir este município no explorador da rede</a></span></p>
+      ${fonteMapa()}</section>`,
+    depois() {
+      ligarRecorte(); criarMapa($("mp"), { itens: () => A, foco: x => x === i, munSel: i });
+      const pinta = () => { const k = norm($("fq").value.trim()); listaUnidades($("lista"), todos.filter(e => !k || e.k.includes(k)), 200); };
+      $("fq").oninput = pinta; pinta();
+    } };
+}
+
+function vUnidade(cnes) {
+  const e = POR_CNES[cnes]; if (!e) return vNada();
+  const m = D.mun[e.m], cep = e.cep.length === 8 ? e.cep.slice(0, 5) + "-" + e.cep.slice(5) : e.cep;
+  const end = [e.rua, e.nro && e.nro !== "S/N" && e.nro !== "SN" ? "nº " + e.nro : e.nro].filter(Boolean).join(", ");
+  return { html: `
+    <div class="trilha"><a href="#/rede">Rede</a><span>/</span><a href="#/municipio/${m.c}">${esc(m.n)}</a></div>
+    <div class="titulo"><div style="display:flex;gap:14px;align-items:flex-start">${chipG(e.g, "width:48px;height:48px;border-radius:13px")}
+      <div><h1>${esc(e.nome)}</h1><p>${esc(e.tipo)} · ${D.grupos[e.g]}</p>
+      <div class="etqs"><span class="etq">${bola(e.cat)}Gestão ${GESTAO[e.ges]}</span><span class="etq">${NATN[e.nat]}</span>
+        <span class="etq">Atendimento ambulatorial SUS: ${e.sus ? "sim" : "não"}</span>
+        ${e.des ? `<span class="etq alerta">Com registro de desabilitação</span>` : ""}</div></div></div></div>
+    <div class="grade g2">
+      <div class="cartao"><h2>Cadastro</h2><dl>
+        <dt>Código CNES</dt><dd class="num">${e.cnes}</dd>
+        <dt>Gestão no SUS</dt><dd>${GESTAO[e.ges]}</dd>
+        <dt>Natureza</dt><dd>${NATN[e.nat]} <span style="color:var(--text-2)">(código de natureza jurídica ${e.nj})</span></dd>
+        <dt>Endereço</dt><dd>${esc(end) || "não informado"}</dd>
+        <dt>Bairro</dt><dd>${esc(e.bairro) || "não informado"}</dd>
+        <dt>CEP</dt><dd class="num">${esc(cep) || "não informado"}</dd>
+        <dt>Município</dt><dd><a href="#/municipio/${m.c}" style="text-decoration:underline;text-underline-offset:2px">${esc(m.n)}</a> · ${esc(m.r)}</dd>
+        <dt>Atualizado no CNES em</dt><dd class="num">${dBR(e.atu)}</dd>
+        <dt>Localização no mapa</dt><dd>${e.tem ? ORIGEM[e.f] : "sem ponto utilizável"}</dd></dl>
+        ${e.lt ? `<h2 style="margin:22px 0 12px">Leitos${e.l ? " · " + mesBR(LM[ULT]) : ""}</h2>${e.l ? `<dl>
+          <dt>Leitos existentes</dt><dd class="num">${fmt(e.l[0])}</dd><dt>Leitos SUS</dt><dd class="num">${fmt(e.l[1])}</dd>
+          <dt>Leitos de UTI</dt><dd class="num">${fmt(e.l[2])} <span style="color:var(--text-2)">(${fmt(e.l[3])} SUS)</span></dd>
+          ${e.l[2] ? `<dt>UTI por tipo</dt><dd>${["adulto", "pediátrica", "neonatal", "queimados", "coronariana"].map((n, k) => e.lt.d[k] ? fmt(e.lt.d[k]) + " " + n : "").filter(Boolean).join(" · ")}</dd>` : ""}
+          <dt>No ano</dt><dd class="num">${LM.map((c, k) => e.lt.s[k] ? e.lt.s[k][0] : "—").filter((v, k, a) => !k || v !== a[k - 1]).join(" → ")} <span style="color:var(--text-2)">(leitos existentes, ${mesBR(LM[0])} a ${mesBR(LM[ULT])})</span></dd></dl>`
+          : `<p style="font-size:14px;color:var(--text-2)">Este hospital constou no arquivo de leitos em meses anteriores de ${LM[0].slice(0, 4)}, mas não em ${mesBR(LM[ULT])}.</p>`}${fonteLeitos()}` : ""}
+        ${e.des ? `<div class="aviso bloco">${ic("info")}<span>O cadastro traz um código de motivo de desabilitação para este estabelecimento. O significado de cada código ainda não foi conferido por este projeto.</span></div>` : ""}
+        ${fonte()}</div>
+      <div>${e.tem ? `<div class="mapa m" id="mp"></div>
+        <p class="fonte">${ic("info")}<span>${e.f === 3 ? `Ponto da Prefeitura de Rio Branco (<a href="https://rbgeo.riobranco.ac.gov.br/" target="_blank" rel="noopener" style="text-decoration:underline">RBGeo</a>, camada de USF e URAP, consulta em ${DATA}), adotado porque a coordenada do cadastro do CNES cai fora do município ou a mais de 4 km deste ponto.` : e.f === 0 ? "Ponto informado no cadastro do CNES." : e.f === 1 ? "A coordenada do cadastro é ausente ou inválida; o ponto foi obtido pelo endereço, com número." : "A coordenada do cadastro é ausente ou inválida; o ponto representa a rua do endereço, não o imóvel."} Mapa de fundo © OpenStreetMap.</span></p>
+        <p class="fonte">${ic("seta")}<span><a href="#/rede?u=${e.cnes}">Ver no explorador da rede</a></span></p>`
+        : `<div class="cartao"><div class="vazio">${ic("pino")}<br>Este estabelecimento não aparece no mapa: a coordenada do cadastro é ausente ou inválida e o endereço não pôde ser localizado com segurança.</div></div>`}</div>
+    </div>`,
+    depois() { if (e.tem) criarMapa($("mp"), { itens: () => E.filter(x => x.m === e.m && !x.des || x === e), foco: x => x === e.m, munSel: e.m, marca: e, aoUnidade: x => { location.hash = "#/unidade/" + x.cnes; } }); } };
+}
+
+function vLeitos() {
+  const A = E.filter(e => noRecorte(e) && e.lt), H = A.filter(e => e.l), T = somaL(A);
+  const serie = LM.map((_, k) => somaL(A, k)), max = Math.max(1, ...serie.map(v => v[0])), topo = Math.ceil(max / 500) * 500;
+  const X = k => 46 + k * (540 / Math.max(1, LM.length - 1)), Y = v => 150 - 130 * v / topo;
+  const linha = (i, cor) => `<polyline fill="none" stroke="${cor}" stroke-width="2" points="${serie.map((v, k) => X(k) + "," + Y(v[i])).join(" ")}"/>` +
+    serie.map((v, k) => `<circle cx="${X(k)}" cy="${Y(v[i])}" r="4" fill="${cor}" stroke="var(--surface)" stroke-width="2"><title>${mesBR(LM[k])}: ${fmt(v[i])} ${i ? "leitos SUS" : "leitos existentes"}</title></circle>`).join("");
+  const graf = `<svg viewBox="0 0 640 180" style="width:100%;height:auto" role="img" aria-label="Leitos existentes e leitos SUS por mês">
+    ${[0, topo / 2, topo].map(v => `<line x1="46" x2="596" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="40" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-3)">${fmt(v)}</text>`).join("")}
+    ${LM.map((c, k) => `<text x="${X(k)}" y="170" text-anchor="middle" font-size="11" fill="var(--text-3)">${mesBR(c).slice(0, 3)}</text>`).join("")}
+    ${linha(0, "var(--brand-text)")}${linha(1, "var(--text-3)")}
+    <text x="${X(ULT) + 8}" y="${Y(serie[ULT][0]) - 6}" font-size="11" fill="var(--text)" text-anchor="end">${fmt(serie[ULT][0])}</text><text x="${X(ULT) + 8}" y="${Y(serie[ULT][1]) + 16}" font-size="11" fill="var(--text)" text-anchor="end">${fmt(serie[ULT][1])}</text></svg>
+    <div class="legenda" style="margin:6px 0 0"><span><span class="bola" style="background:var(--brand-text)"></span> Leitos existentes</span><span><span class="bola" style="background:var(--text-3)"></span> Leitos SUS</span></div>`;
+  const porGes = GES.map((n, g) => [n, g, somaL(H.filter(e => e.ges === g))]).filter(x => x[2][0]);
+  const regs = D.regioes.map(r => { const ms = D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0), l = H.filter(e => ms.includes(e.m)), v = somaL(l), pp = ms.reduce((a, i) => a + D.mun[i].p, 0);
+    return `<tr><td><b>${r}</b></td><td class="d">${fmt(pp)}</td><td class="d">${fmt(l.length)}</td><td class="d">${fmt(v[0])}</td><td class="d">${fmt(v[1])}</td><td class="d">${fmt(v[2])}</td><td class="d">${taxa(v[0], pp, 1e3)}</td></tr>`; }).join("");
+  return { html: `
+    <div class="titulo"><div><h1>Leitos</h1><p>Leitos de internação e de UTI por hospital, segundo o cadastro nacional. A unidade é o leito, não a internação nem a ocupação.</p></div>
+      <span class="selo-data">${ic("calendario")}Competência ${mesBR(LM[ULT])}</span></div>
+    ${segRecorte()}
+    ${H.length ? `<div class="grade g4">
+      ${kpi("leito", "Leitos existentes", T[0], taxa(T[0], POP, 1e3) + " por mil habitantes")}
+      ${kpi("pulso", "Leitos SUS", T[1], pct(T[1], T[0]) + " dos leitos existentes")}
+      ${kpi("escudo", "Leitos de UTI", T[2], fmt(T[3]) + " SUS")}
+      ${kpi("hospital", "Hospitais com leitos", H.length, "hospital geral, especializado ou unidade mista")}
+    </div>
+    <section class="secao"><h2>No mapa <small>clique em um círculo para aproximar</small></h2>
+      <div style="margin-bottom:10px">${segMedida(0)}</div><div class="mapa m" id="mpl" style="height:480px"></div><div id="legl"></div></section>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Mês a mês em ${LM[0].slice(0, 4)}</h2>${graf}</div>
+      <div class="cartao"><h2>Leitos por gestão no SUS</h2>
+        <div class="pilha" role="img" aria-label="Leitos por gestão">${porGes.map(([n, g, v]) => `<span style="flex:${v[0]};background:${corCat(g)}" title="${n}: ${fmt(v[0])} leitos (${pct(v[0], T[0])})"></span>`).join("")}</div>
+        <div class="leg">${porGes.map(([n, g, v]) => `<div>${bola(g)}<span>${n}</span><span class="n">${fmt(v[0])}</span><span class="p">${pct(v[0], T[0])}</span></div>`).join("")}</div></div>
+    </div>
+    <section class="secao"><h2>Por região de saúde</h2><div class="cartao" style="padding:6px 8px"><div class="rolagem"><table class="tabela">
+      <thead><tr><th>Região</th><th class="d">População</th><th class="d">Hospitais</th><th class="d">Leitos</th><th class="d">Leitos SUS</th><th class="d">UTI</th><th class="d">Leitos por mil hab.</th></tr></thead><tbody>${regs}</tbody></table></div></div>
+      <p class="fonte">${ic("info")}<span>A taxa usa a população da região onde o hospital fica, não a de onde os pacientes moram. ${fontePop()}.</span></p></section>
+    <section class="secao"><h2>Hospitais <small>clique no título de uma coluna para ordenar</small></h2><div class="cartao" style="padding:6px 8px" id="thosp"></div></section>`
+    : `<div class="cartao"><div class="vazio">Nenhum hospital deste recorte consta no arquivo de leitos em ${mesBR(LM[ULT])}.</div></div>`}
+    ${fonteLeitos()}
+    <p class="fonte">${ic("info")}<span>O arquivo traz, para o Acre, só hospitais gerais, especializados e unidades mistas. O dicionário de variáveis da fonte ainda não foi lido por este projeto: não está conferido se “leitos existentes” inclui os leitos de UTI nem como “leitos SUS” é definido.</span></p>`,
+    depois() { ligarRecorte(); if (!H.length) return;
+      let med = 0; const mp = criarMapaLeitos($("mpl"), { itens: () => H, medida: () => med }), leg = () => { const G = mp.info(); if (G) $("legl").innerHTML = legendaLeitos(G, med); };
+      $("segmed").querySelectorAll("button").forEach(b => b.onclick = () => { med = +b.dataset.i; $("segmed").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); mp.atualizar(); leg(); }); leg();
+      tabelaOrd($("thosp"), H, [
+      { t: "Hospital", txt: 1, v: e => e.nome }, { t: "Município", txt: 1, v: e => D.mun[e.m].n, f: esc }, { t: "Gestão", txt: 1, v: e => GESTAO[e.ges] }, { t: "Natureza", txt: 1, v: e => NATN[e.nat] },
+      { t: "Leitos", v: e => e.l[0], f: fmt }, { t: "Leitos SUS", v: e => e.l[1], f: fmt }, { t: "UTI", v: e => e.l[2], f: fmt }, { t: "UTI SUS", v: e => e.l[3], f: fmt }], e => "#/unidade/" + e.cnes); } };
+}
+
+function vFila() {
+  const F = D.fila, T = F.total, quando = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/") + ", " + F.atualizado_na_fonte.slice(11);
+  const fonteF = (extra = "") => `<p class="fonte">${ic("info")}<span>Fonte: SESACRE, Observatório em Saúde, Indicadores da Regulação (<a href="${F.url}" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>) · atualizado na fonte em ${quando} · consulta em ${dBR(F.consulta)}${extra ? " · " + extra : ""}</span></p>`;
+  const tit = s => s.toLowerCase().replace(/(^|[\s(\/-])([a-zà-ú])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Em|Na|Nas|Com|E|Ou)\b/g, x => x.toLowerCase());
+  const bq = (itens, max = Math.max(...itens.map(x => x.q))) => `<div class="bq">${itens.map(x => `<div title="${esc(x.n)}: ${fmt(x.q)} (${pct(x.q, T)} da fila)"><span class="rot">${x.href ? `<a href="${x.href}">${esc(x.n)}</a>` : esc(x.n)}</span><span class="trilho"><span class="fio" style="width:${100 * x.q / max}%"></span></span><span class="n">${fmt(x.q)}</span><span class="e">${x.e == null ? "" : fmt(Math.round(x.e)) + " d"}</span></div>`).join("")}</div>`;
+  const cab = `<div class="bq cab"><div><span></span><span></span><span class="n">registros</span><span class="e">espera média</span></div></div>`;
+  const mv = (rot, m) => `<div class="cartao"><h2>${rot}</h2><div class="mov"><div><b class="num">${fmt(m.entraram)}</b><span>entraram</span></div><div><b class="num">${fmt(m.sairam)}</b><span>saíram</span></div><div><b class="num">${m.saldo > 0 ? "+" : m.saldo < 0 ? "−" : ""}${fmt(Math.abs(m.saldo))}</b><span>saldo</span></div></div>
+    <table class="tabela mini"><thead><tr><th>Risco (rótulo da fonte)</th><th class="d">Entraram</th><th class="d">Saíram</th></tr></thead><tbody>${["Emergencia", "Urgencia", "Prioridade", "Eletivo"].map(r => m.por_risco.find(x => x.risco === r)).filter(Boolean).map(x => `<tr><td>${x.risco.replace("Emergencia", "Emergência").replace("Urgencia", "Urgência")}</td><td class="d num">${fmt(x.entraram)}</td><td class="d num">${fmt(x.sairam)}</td></tr>`).join("")}</tbody></table></div>`;
+  const muns = F.municipios.map(x => { const i = D.mun.findIndex(m => m.c === x.municipio_cod_ibge), m = D.mun[i]; return { ...x, m, n: m.n, q: x.quantidade, e: x.media_espera_dias, href: "#/municipio/" + m.c }; });
+  const somaM = muns.reduce((a, x) => a + x.q, 0);
+  const idade = ["Menor de 1 ano", "1 a 11 anos", "12 a 17 anos", "18 a 29 anos", "30 a 59 anos", "60 anos ou mais"];
+  const faixa = idade.map(k => F.faixa.find(x => x.faixa_etaria === k)).filter(Boolean).map(x => ({ n: x.faixa_etaria, q: x.quantidade, e: x.media_espera_dias }));
+  const risco = [...F.risco].sort((a, b) => a.classificacao_risco.localeCompare(b.classificacao_risco)), tons = [1, 0.72, 0.48, 0.28];
+  const S = F.temporal, mx = Math.max(...S.map(x => x.quantidade_novas)), W = 720, H = 190, bw = (W - 40) / S.length;
+  const graf = `<svg viewBox="0 0 ${W} ${H + 26}" style="width:100%;height:auto" role="img" aria-label="Registros por mês de entrada">${S.map((x, k) => { const h = Math.max(1, H * x.quantidade_novas / mx);
+    return `<rect x="${40 + k * bw + 1}" y="${H - h + 4}" width="${bw - 2}" height="${h}" rx="2" fill="var(--brand-text)" opacity=".85"><title>${mesBR(x.ano_mes.replace("-", ""))}: ${fmt(x.quantidade_novas)} registros · espera média ${dec1(x.media_espera_dias)} dias</title></rect>` + (k % 3 === 0 ? `<text x="${k === S.length - 1 ? W : 40 + k * bw + bw / 2}" y="${H + 20}" text-anchor="${k === S.length - 1 ? "end" : "middle"}" font-size="10" fill="var(--text-3)">${mesBR(x.ano_mes.replace("-", ""))}</text>` : ""); }).join("")}
+    <text x="34" y="12" text-anchor="end" font-size="10" fill="var(--text-3)">${fmt(mx)}</text><text x="34" y="${H + 4}" text-anchor="end" font-size="10" fill="var(--text-3)">0</text><line x1="38" x2="${W}" y1="${H + 4.5}" y2="${H + 4.5}" stroke="var(--line)"/></svg>`;
+  return { html: `
+    <div class="titulo"><div><h1>Fila de regulação</h1><p>Registros de consultas, exames e procedimentos ambulatoriais que aguardam atendimento no SUS, segundo os indicadores públicos da SESACRE. A unidade é o registro na fila (solicitação), não a pessoa.</p></div>
+      <span class="selo-data">${ic("calendario")}Atualizado na fonte em ${quando}</span></div>
+    <div class="grade g4">
+      ${kpi("relogio", "Registros na fila", T, taxa(T, POP, 1e3) + " por mil habitantes do estado")}
+      ${kpi("pulso", "Espera mediana (dias)", F.mediana_espera_dias, "metade aguarda mais que isso")}
+      ${kpi("grafico", "Espera média (dias)", F.media_espera_dias, "regra de cálculo não publicada")}
+      ${kpi("calendario", "Maior espera (dias)", F.tempo_maximo_dias, "cerca de " + dec1(F.tempo_maximo_dias / 365.25) + " anos")}
+    </div>${fonteF("população: " + fontePop())}
+    <section class="secao"><h2>Movimentação <small>entradas e saídas nos períodos que a fonte publica</small></h2>
+      <div class="grade g3">${mv("Último dia", F.movimentacao.dia)}${mv("Última semana", F.movimentacao.semana)}${mv("Último mês", F.movimentacao.mes)}</div>
+      ${fonteF("a fonte não informa as datas exatas de cada janela nem o que conta como saída (atendimento, cancelamento ou outro)")}</section>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Municípios com mais registros</h2>
+        <div class="rolagem"><table class="tabela"><thead><tr><th>Município</th><th>Região de saúde</th><th class="d">Registros</th><th class="d">Por mil hab.</th><th class="d">Espera média</th></tr></thead>
+        <tbody>${muns.map(x => `<tr><td><a href="${x.href}" style="text-decoration:underline">${x.n}</a></td><td>${x.m.r}</td><td class="d num">${fmt(x.q)}</td><td class="d num">${taxa(x.q, x.m.p, 1e3)}</td><td class="d num">${fmt(Math.round(x.e))} d</td></tr>`).join("")}</tbody></table></div>
+        <div class="aviso bloco">${ic("info")}<span>A fonte publica só os 15 municípios com mais registros: juntos somam ${fmt(somaM)} (${pct(somaM, T)} da fila). Os outros ${fmt(T - somaM)} registros são dos 7 municípios restantes, de outras origens ou sem município informado; a página não os separa. Não há como saber aqui se o município é o de residência ou o da unidade que solicitou.</span></div>
+        ${fonteF("região de saúde conforme o Planejamento Regional Integrado (AC-PRI); população: " + fontePop())}</div>
+      <div class="cartao"><h2>Regionais, como a fonte agrupa</h2>${cab}${bq(F.regionais.map(x => ({ n: x.regional.replace("Nao informado", "Não informado"), q: x.quantidade, e: x.media_espera_dias })))}
+        <div class="aviso bloco">${ic("info")}<span>Na fonte, Cruzeiro do Sul (${fmt(muns.find(x => x.municipio_cod_ibge === "1200203").q)} registros) aparece na “Regional Baixo Acre”, embora pertença à região do Juruá e Tarauacá/Envira no Planejamento Regional Integrado. Por isso os totais por regional acima não são comparáveis com as regiões usadas no resto deste painel.</span></div>
+        <h2 style="margin-top:22px">Classificação de risco</h2>
+        <div class="pilha" role="img" aria-label="Fila por classificação de risco">${risco.map((x, k) => `<span style="flex:${x.quantidade};background:var(--brand-text);opacity:${tons[k]}" title="Código ${x.classificacao_risco}: ${fmt(x.quantidade)} (${pct(x.quantidade, T)})"></span>`).join("")}</div>
+        <div class="leg">${risco.map((x, k) => `<div><span class="bola" style="background:var(--brand-text);opacity:${tons[k]}"></span><span>Código ${x.classificacao_risco} · espera média ${fmt(Math.round(x.media_espera_dias))} d</span><span class="n">${fmt(x.quantidade)}</span><span class="p">${pct(x.quantidade, T)}</span></div>`).join("")}</div>
+        <p class="fonte">${ic("info")}<span>A página publica a composição da fila por código de risco (1 a 4) sem legenda. Os nomes “emergência, urgência, prioridade, eletivo” aparecem só na movimentação; a correspondência entre código e nome não está publicada e não foi presumida aqui.</span></p>
+        ${fonteF()}</div>
+    </div>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Procedimentos com mais registros</h2>${cab}${bq(F.procedimentos.map(x => ({ n: tit(x.descricao_procedimento), q: x.quantidade, e: x.media_espera_dias })))}
+        ${fonteF("15 procedimentos mais frequentes, como publicado; somam " + pct(F.procedimentos.reduce((a, x) => a + x.quantidade, 0), T) + " da fila")}</div>
+      <div class="cartao"><h2>Faixa etária</h2>${cab}${bq(faixa)}
+        <h2 style="margin-top:22px">Sexo</h2>${bq(F.sexo.map(x => ({ n: tit(x.sexo), q: x.quantidade, e: null })))}
+        ${fonteF()}</div>
+    </div>
+    <section class="secao"><h2>Mês de entrada dos registros <small>série “evolução temporal” da fonte</small></h2>
+      <div class="cartao">${graf}
+        <p class="fonte">${ic("info")}<span>A fonte chama a série de “novas” por mês, de ${mesBR(S[0].ano_mes.replace("-", ""))} a ${mesBR(S[S.length - 1].ano_mes.replace("-", ""))}. A soma é ${fmt(S.reduce((a, x) => a + x.quantidade_novas, 0))}, menor que o total da fila (${fmt(T)}): a série cobre só os últimos 25 meses. Como a espera média cai mês a mês até zero, a leitura provável é “registros ainda na fila, pelo mês em que entraram”, e não o histórico de entradas; a fonte não confirma.</span></p>${fonteF()}</div></section>
+    <div class="aviso bloco">${ic("info")}<span>Este é um retrato único (${quando}). A série histórica começou a ser formada em 03/12/2026: o banco do projeto consulta a página duas vezes por dia e guarda um retrato novo sempre que a fonte atualiza. Esta página do protótipo ainda mostra só o retrato acima. A fonte não publica dicionário de dados; os pontos em aberto estão descritos em cada bloco.</span></div>` };
+}
+
+function vDados() {
+  const c = s => E.filter(s).length, T = E.length, pt = c(e => e.tem);
+  const linha = (id, o, uso, n, quando) => `<tr><td><b>${id}</b></td><td>${o}</td><td>${uso}</td><td class="d">${n}</td><td class="d">${quando}</td></tr>`;
+  return { html: `
+    <div class="titulo"><div><h1>Dados e método</h1><p>De onde vem cada número, quando foi consultado, o que já está carregado e o que ainda falta conferir.</p></div></div>
+    <div class="cartao"><h2>Fontes consultadas</h2><div class="rolagem"><table class="tabela">
+      <thead><tr><th>Código</th><th>Origem</th><th>Uso no painel</th><th class="d">Registros</th><th class="d">Consulta</th></tr></thead><tbody>
+      ${linha("BR-CNES-API", `CNES, API de dados abertos do Ministério da Saúde<br><a href="https://apidadosabertos.saude.gov.br/cnes/estabelecimentos" target="_blank" rel="noopener" style="text-decoration:underline">apidadosabertos.saude.gov.br/cnes/estabelecimentos</a>`, "Cadastro dos estabelecimentos (UF 12) e dicionário de tipos de unidade", fmt(T + D.fora.pf + D.fora.outros) + " no cadastro<br>" + fmt(T) + " no painel", DATA)}
+      ${linha("BR-LOC", `IBGE, API de localidades<br><a href="https://servicodados.ibge.gov.br/api/v1/localidades/estados/12/municipios" target="_blank" rel="noopener" style="text-decoration:underline">servicodados.ibge.gov.br</a>`, "Lista e códigos dos municípios", D.mun.length + " municípios", DATA)}
+      ${linha("BR-POP", `IBGE, API de agregados (SIDRA): estimativa de população (agregado 6579) e Censo ${D.censoAno} (agregado 4709)<br><a href="https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-1/variaveis/9324?localidades=N6[N3[12]]" target="_blank" rel="noopener" style="text-decoration:underline">servicodados.ibge.gov.br</a>`, `Denominador das taxas por habitante (estimativa de ${D.popAno}: ${fmt(POP)} habitantes no estado)`, "22 municípios<br>2 séries", DATA)}
+      ${linha("BR-LEITOS", `Ministério da Saúde, Portal de Dados Abertos do SUS: Hospitais e Leitos (CNES), arquivo de 2026<br><a href="https://dadosabertos.saude.gov.br/dataset/hospitais-e-leitos" target="_blank" rel="noopener" style="text-decoration:underline">dadosabertos.saude.gov.br</a>`, `Leitos existentes, SUS e de UTI por hospital, de ${mesBR(LM[0])} a ${mesBR(LM[ULT])} (arquivo atualizado na fonte em 20/11/2026)`, fmt(Object.keys(D.leitos.u).length) + " hospitais<br>" + LM.length + " meses", DATA)}
+      ${linha("BR-MALHAS", "IBGE, API de malhas territoriais (qualidade intermediária)", "Limites municipais do mapa", D.mun.length + " polígonos", DATA)}
+      ${linha("AC-PRI", `SESACRE, Planejamento Regional Integrado: “Análise da Situação de Saúde” das três regiões<br><a href="https://observatorio.saude.ac.gov.br/transparencia/planejamento-regional-integrado/" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>`, "Município de cada região de saúde (p. 7, 8 e 7 dos documentos)", "3 regiões<br>22 vínculos", DATA)}
+      ${linha("Mapa de fundo", "OpenStreetMap, servido por OpenFreeMap; biblioteca MapLibre GL", "Ruas, rios e nomes de lugares sob os pontos (carregado pela internet a cada visita)", "—", "ao abrir")}
+      ${linha("Nominatim", "OpenStreetMap, serviço de geocodificação Nominatim", "Ponto de estabelecimentos com coordenada ausente ou inválida", fmt(c(e => e.f === 1 || e.f === 2)) + " pontos", DATA)}
+      ${linha("RB-GEO", `Prefeitura de Rio Branco, RBGeo, camada de localização de USF e URAP<br><a href="https://rbgeo.riobranco.ac.gov.br/" target="_blank" rel="noopener" style="text-decoration:underline">rbgeo.riobranco.ac.gov.br</a>`, "Ponto de unidades básicas de Rio Branco cuja coordenada do cadastro é inválida ou fica a mais de 4 km (59 pontos conferidos; a fonte não informa data)", fmt(c(e => e.f === 3)) + " pontos adotados", DATA)}
+      ${linha("AC-FILA", `SESACRE, indicadores da fila de regulação<br><a href="https://observatorio.saude.ac.gov.br/fila-regulacao/indicadores/" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>`, "Página Fila de regulação: totais, movimentação e quebras por município (15 maiores), regional, risco, procedimento (15 maiores), sexo, idade e mês. Atualizado na fonte em 01/12/2026, 03:00", "1 retrato<br>71 quebras<br>15 movimentos", dBR(D.fila.consulta))}
+      </tbody></table></div></div>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Cobertura do mapa</h2><dl>
+        <dt>Com ponto no mapa</dt><dd class="num">${fmt(pt)} de ${fmt(T)} (${pct(pt, T)})</dd>
+        <dt>Coordenada do cadastro</dt><dd class="num">${fmt(c(e => e.f === 0))}</dd>
+        <dt>Endereço, com número</dt><dd class="num">${fmt(c(e => e.f === 1))}</dd>
+        <dt>Endereço, nível da rua</dt><dd class="num">${fmt(c(e => e.f === 2))}</dd>
+        <dt>Prefeitura de Rio Branco</dt><dd class="num">${fmt(c(e => e.f === 3))}</dd>
+        <dt>Sem ponto</dt><dd class="num">${fmt(T - pt)}</dd></dl>
+        <p class="fonte">${ic("info")}<span>A coordenada do cadastro é aceita quando cai dentro do município declarado, com tolerância de 1 km na divisa. Endereços rurais, ribeirinhos ou de rodovia não são geocodificados.</span></p></div>
+      <div class="cartao"><h2>Situação no cadastro</h2><dl>
+        <dt>Sem registro de desabilitação</dt><dd class="num">${fmt(ATIVOS.length)}</dd>
+        <dt>Com registro de desabilitação</dt><dd class="num">${fmt(T - ATIVOS.length)}</dd>
+        <dt>Total no painel</dt><dd class="num">${fmt(T)}</dd><dt>Total no cadastro</dt><dd class="num">${fmt(T + D.fora.pf + D.fora.outros)}</dd></dl>
+        <p class="fonte">${ic("info")}<span>A visão geral e as páginas de município contam só os estabelecimentos sem registro de desabilitação. A página Rede permite ver todos.</span></p></div>
+    </div>
+    <div class="cartao bloco"><h2>Gestão no SUS e natureza</h2><div class="rolagem"><table class="tabela">
+      <thead><tr><th>Natureza</th><th class="d">Gestão estadual</th><th class="d">Gestão municipal</th><th class="d">Gestão dupla</th><th class="d">Total</th></tr></thead><tbody>
+      ${NATN.map((n, k) => { const l = ATIVOS.filter(e => e.nat === k); return `<tr><td>${n}</td>${[0, 1, 2].map(g => `<td class="d">${fmt(l.filter(e => e.ges === g).length)}</td>`).join("")}<td class="d"><b>${fmt(l.length)}</b></td></tr>`; }).join("")}
+      </tbody></table></div>
+      <p class="fonte">${ic("info")}<span>Estabelecimentos sem registro de desabilitação. “Gestão” é o campo tipo de gestão do cadastro (estadual, municipal ou dupla) e diz qual esfera responde pelo estabelecimento no SUS; ele vem preenchido também para estabelecimentos privados. “Natureza” vem do primeiro dígito do código de natureza jurídica: 1 pública (inclui órgãos federais), 2 empresa privada, 3 sem fins lucrativos. Ficam fora do painel ${fmt(D.fora.pf)} registros de pessoa física (código 4000) e ${fmt(D.fora.outros)} com código fora da tabela (8885).</span></p>
+      ${fonte()}</div>
+    <div class="grade g2 bloco">
+      <div class="cartao"><h2>Como ler</h2><div class="prosa">
+        <p>Cada registro é um <b>estabelecimento</b> do CNES, um cadastro administrativo. Ele inclui consultórios particulares, farmácias, ambulâncias e setores de gestão, e pode estar desatualizado. Não mede atendimentos, leitos nem profissionais.</p>
+        <p><b>Atendimento ambulatorial SUS</b> é o campo de mesmo nome do cadastro; não cobre atendimento hospitalar.</p>
+        <p>Os <b>grupos de tipo de unidade</b> e os de <b>natureza</b> são agrupamentos deste projeto, feitos a partir dos códigos oficiais. Consultórios e outros registros de <b>pessoa física</b> não entram no painel.</p>
+        <p>A API do CNES não informa competência; cada registro traz apenas a data da sua última atualização, exibida na ficha da unidade.</p></div></div>
+      <div class="cartao"><h2>Ainda não conferido</h2><div class="prosa">
+        <p>O significado dos códigos de motivo de desabilitação.</p>
+        <p>A reconciliação do total de estabelecimentos com o TabNet e com os arquivos mensais do CNES.</p>
+        <p>O ato da Comissão Intergestores Bipartite que institui as três regiões de saúde (a composição foi conferida no PRI, a vigência não).</p>
+        <p>Uma amostra de unidades na consulta individual do CNES.</p>
+        <p>O dicionário de variáveis do arquivo de leitos: se “leitos existentes” inclui UTI e a definição de “leitos SUS”.</p>
+        <p>Telefone, e-mail e CNPJ constam do cadastro, mas não são exibidos aqui.</p></div></div>
+    </div>` };
+}
+
+const vNada = () => ({ html: `<div class="cartao"><div class="vazio">Página não encontrada. <a href="#/" style="text-decoration:underline">Voltar à visão geral</a></div></div>` });
+
+/* ---------- navegação ---------- */
+const SECOES = [["/", "Visão geral", "grade"], ["/rede", "Rede", "pino"], ["/municipios", "Municípios", "territorio"], ["/leitos", "Leitos", "leito"], ["/fila", "Fila", "relogio"], ["/dados", "Dados e método", "base"]];
+$("nav").innerHTML = SECOES.map(([h, t, i]) => `<a href="#${h}" data-h="${h}">${ic(i)}${t}</a>`).join("");
+$("pe-data").textContent = DATA;
+
+function rota() {
+  const [cam, qs] = (location.hash.slice(1) || "/").split("?"), p = cam.split("/").filter(Boolean), q = new URLSearchParams(qs || "");
+  mapas.forEach(m => m.destruir()); mapas = [];
+  const v = !p.length ? vGeral() : p[0] === "rede" ? vRede(q) : p[0] === "municipios" ? vMunicipios(q) : p[0] === "municipio" ? vMunicipio(p[1])
+    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
+  $("app").innerHTML = v.html; window.scrollTo(0, 0); v.depois && v.depois();
+  const ativa = !p.length ? "/" : p[0] === "unidade" ? "/rede" : p[0] === "municipio" ? "/municipios" : "/" + p[0];
+  $("nav").querySelectorAll("a").forEach(a => a.classList.toggle("ativo", a.dataset.h === ativa));
+  $("achados").style.display = "none"; $("q").value = "";
+}
+addEventListener("hashchange", rota);
+
+$("q").oninput = () => {
+  const k = norm($("q").value.trim()), cx = $("achados");
+  if (k.length < 2) { cx.style.display = "none"; return; }
+  const ms = D.mun.map((m, i) => [m, i]).filter(([m]) => norm(m.n).includes(k)).slice(0, 5), us = E.filter(e => e.k.includes(k));
+  cx.innerHTML = (ms.length ? `<h4>Municípios</h4>` + ms.map(([m]) => `<a class="item" href="#/municipio/${m.c}"><span class="chip">${ic("territorio")}</span><span class="tx"><span class="nm">${esc(m.n)}</span><span class="sb">${esc(m.r)}</span></span></a>`).join("") : "") +
+    (us.length ? `<h4>Unidades (${fmt(us.length)})</h4>` + us.slice(0, 8).map(itemUnidade).join("") : "") || `<div class="vazio">Nada encontrado.</div>`;
+  cx.style.display = "block";
+};
+document.addEventListener("click", e => { if (!e.target.closest(".busca")) $("achados").style.display = "none"; });
+$("q").onkeydown = e => { if (e.key === "Escape") { $("achados").style.display = "none"; $("q").blur(); } };
+
+const raiz = document.documentElement;
+let salvo = null; try { salvo = localStorage.getItem("tema"); } catch (_) {}
+raiz.dataset.theme = salvo || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("tema").onclick = () => { raiz.dataset.theme = raiz.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("tema", raiz.dataset.theme); } catch (_) {} mapas.forEach(m => m.tema()); };
+
+rota();
+</script>
+</body>
+</html>

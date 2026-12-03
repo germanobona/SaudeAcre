@@ -1,0 +1,7 @@
+# Extração bruta do CNES: traz telefone, e-mail e CNPJ e os consultórios de pessoa física. Fica só local.
+dados/cnes_ac_api_*.json
+# Painel antigo, gerado a partir da extração bruta completa
+mapa/
+# Documentos do PRI (PDFs grandes, disponíveis na fonte indicada no catálogo)
+dados/pri/
+.DS_Store

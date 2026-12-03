@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "mapa", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8765", "--directory", "mapa"], "port": 8765 },
+    { "name": "painel", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8766", "--directory", "painel"], "port": 8766 }
+  ]
+}

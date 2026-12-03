@@ -1,0 +1,388 @@
+{
+ "servico": "Nominatim (OpenStreetMap)",
+ "consulta_em": "2026-12-03",
+ "resultados": {
+  "4813391": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -7.6295424,
+   "lon": -72.6761254,
+   "consulta": "306 ALFREDO TELES, Cruzeiro do Sul, Acre",
+   "categoria": "highway",
+   "tipo": "residential",
+   "osm": "way/242156495",
+   "rotulo": "Rua Alfredo Teles, Copacabana, Cruzeiro do Sul, Acre, Região Norte, 69980-000, Brasil",
+   "com_numero": true
+  },
+  "4587499": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -11.0275878,
+   "lon": -68.7429284,
+   "consulta": "AVENIDA SANTOS DUMONT, Epitaciolândia, Acre",
+   "categoria": "highway",
+   "tipo": "trunk",
+   "osm": "way/187181182",
+   "rotulo": "Avenida Santos Dumont, José Hassem, Epitaciolândia, Acre, Região Norte, 69934-000, Brasil",
+   "com_numero": false
+  },
+  "0931977": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9657991,
+   "lon": -67.8340778,
+   "consulta": "2973 NACOES UNIDAS, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704714389",
+   "rotulo": "2973, Avenida Nações Unidas, Estação Experimental, Rio Branco, Acre, Região Norte, 69918-148, Brasil",
+   "com_numero": true
+  },
+  "0955981": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9730968,
+   "lon": -67.8126737,
+   "consulta": "883 FLORIANO PEIXOTO, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704693026",
+   "rotulo": "883, Rua Floriano Peixoto, Papoco, Rio Branco, Acre, Região Norte, 69900-090, Brasil",
+   "com_numero": true
+  },
+  "1059505": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9697459,
+   "lon": -67.8093932,
+   "consulta": "837 RUA MARECHAL DEODORO, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704705585",
+   "rotulo": "837, Rua Marechal Deodoro, Ipase, Rio Branco, Acre, Região Norte, 69900-333, Brasil",
+   "com_numero": true
+  },
+  "2841096": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9622168,
+   "lon": -67.8095286,
+   "consulta": "45 RUA FRANCISCO MANGABEIRA, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704722023",
+   "rotulo": "45, Rua Francisco Mangabeira, Bosque, Rio Branco, Acre, Região Norte, 69900-694, Brasil",
+   "com_numero": true
+  },
+  "3567923": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9554235,
+   "lon": -67.8146759,
+   "consulta": "806 ALVORADA, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704722609",
+   "rotulo": "806, Rua Alvorada, Bosque, Rio Branco, Acre, Região Norte, 69900-631, Brasil",
+   "com_numero": true
+  },
+  "4259882": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9658179,
+   "lon": -67.8095761,
+   "consulta": "1108 QUINTINO BOCAIUVA, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704699987",
+   "rotulo": "1108, Rua Quintino Bocaiúva, José Augusto, Rio Branco, Acre, Região Norte, 69900-809, Brasil",
+   "com_numero": true
+  },
+  "4277813": {
+   "aceito": false,
+   "motivo": "sem resultado no Nominatim",
+   "resultado": null
+  },
+  "5171814": {
+   "aceito": false,
+   "motivo": "resultado em outra rua (Rua Pero Vaz de Caminha); logradouro \"RUA W2A\" não encontrado",
+   "resultado": {
+    "lat": -9.9897924,
+    "lon": -67.8359835,
+    "consulta": "RUA W2A, Rio Branco, Acre",
+    "categoria": "highway",
+    "tipo": "residential",
+    "osm": "way/135215267",
+    "rotulo": "Rua Pero Vaz de Caminha, Bahia, Bahia Velha, Rio Branco, Acre, Região Norte, 69911-692, Brasil",
+    "com_numero": false
+   }
+  },
+  "5632013": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -9.9660028,
+   "lon": -67.8144948,
+   "consulta": "870 HUGO CARNEIRO, Rio Branco, Acre",
+   "categoria": "highway",
+   "tipo": "tertiary",
+   "osm": "way/135213672",
+   "rotulo": "Rua Hugo Carneiro, Bosque, Rio Branco, Acre, Região Norte, 69909-720, Brasil",
+   "com_numero": true
+  },
+  "6925170": {
+   "aceito": false,
+   "motivo": "sem resultado no Nominatim",
+   "resultado": null
+  },
+  "8114900": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -9.9666944,
+   "lon": -67.8177949,
+   "consulta": "NACOES UNIDAS, Rio Branco, Acre",
+   "categoria": "highway",
+   "tipo": "tertiary",
+   "osm": "way/135211634",
+   "rotulo": "Avenida Nações Unidas, Bosque, Rio Branco, Acre, Região Norte, 69900-478, Brasil",
+   "com_numero": false
+  },
+  "8346623": {
+   "aceito": false,
+   "motivo": "sem resultado no Nominatim",
+   "resultado": null
+  },
+  "8456682": {
+   "aceito": true,
+   "precisao": "numero",
+   "lat": -9.9858643,
+   "lon": -67.8475506,
+   "consulta": "2320 DA FLORESTA, Rio Branco, Acre",
+   "categoria": "place",
+   "tipo": "house",
+   "osm": "node/10704707662",
+   "rotulo": "2320, Estrada da Floresta, Floresta Sul, Rio Branco, Acre, Região Norte, 69912-212, Brasil",
+   "com_numero": true
+  },
+  "9890777": {
+   "aceito": false,
+   "motivo": "rua homônima em outro bairro e outro CEP (Loteamento Novo Horizonte x Bosque)",
+   "resultado": {
+    "lat": -9.940606,
+    "lon": -67.8350869,
+    "consulta": "101 ESPIRITO SANTO, Rio Branco, Acre",
+    "categoria": "highway",
+    "tipo": "residential",
+    "osm": "way/135214845",
+    "rotulo": "Rua Espírito Santo, Loteamento Novo Horizonte, Rio Branco, Acre, Região Norte, 69921-773, Brasil",
+    "com_numero": true
+   }
+  },
+  "0196789": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1579168,
+   "lon": -70.7615314,
+   "consulta": "65 JUSTINIANO DE SERPA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/37952501",
+   "rotulo": "Rua Justiniano de Serpa, Bairro Triangulo, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "2001187": {
+   "aceito": false,
+   "motivo": "rodovia sem marco quilométrico; ponto genérico da BR-364 não representa o km 102",
+   "resultado": {
+    "lat": -7.885806,
+    "lon": -71.6873019,
+    "consulta": "BR 364 KM 102, Tarauacá, Acre",
+    "categoria": "highway",
+    "tipo": "primary",
+    "osm": "way/31546624",
+    "rotulo": "BR-364, Taquari, Tarauacá, Acre, Região Norte, Brasil",
+    "com_numero": false
+   }
+  },
+  "2831465": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1579168,
+   "lon": -70.7615314,
+   "consulta": "129 RUA JUSTINIANO DE SERPA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/37952501",
+   "rotulo": "Rua Justiniano de Serpa, Bairro Triangulo, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "2947110": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1657472,
+   "lon": -70.7675066,
+   "consulta": "ANTONIO PINTO, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "residential",
+   "osm": "way/274176289",
+   "rotulo": "Rua Antônio Pinto, Bairro Senador Pompeu, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": false
+  },
+  "3076407": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1582452,
+   "lon": -70.7771284,
+   "consulta": "RUA EPAMINONDAS JACOME, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "unclassified",
+   "osm": "way/948390820",
+   "rotulo": "Rua Epaminondas Jacome, Copacabana, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": false
+  },
+  "4204611": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1582452,
+   "lon": -70.7771284,
+   "consulta": "1341 EPAMINONDAS JACOME, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "unclassified",
+   "osm": "way/948390820",
+   "rotulo": "Rua Epaminondas Jacome, Copacabana, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "4273419": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1579168,
+   "lon": -70.7615314,
+   "consulta": "65 JUSTINIANO DE SERPA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/37952501",
+   "rotulo": "Rua Justiniano de Serpa, Bairro Triangulo, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "4313518": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1579168,
+   "lon": -70.7615314,
+   "consulta": "75 JUSTINIANO DE SERPA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/37952501",
+   "rotulo": "Rua Justiniano de Serpa, Bairro Triangulo, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "4411129": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1504634,
+   "lon": -70.7710004,
+   "consulta": "960 TANCREDO NEVES, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "residential",
+   "osm": "way/274176257",
+   "rotulo": "Avenida Presidente Tancredo de Almeida Neves, Vila Seabra, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "4852761": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1582452,
+   "lon": -70.7771284,
+   "consulta": "1341 EPAMINONDAS JACOME, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "unclassified",
+   "osm": "way/948390820",
+   "rotulo": "Rua Epaminondas Jacome, Copacabana, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "4929888": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1582452,
+   "lon": -70.7771284,
+   "consulta": "1341 EPAMINONDAS JACOME, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "unclassified",
+   "osm": "way/948390820",
+   "rotulo": "Rua Epaminondas Jacome, Copacabana, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "5716519": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1579168,
+   "lon": -70.7615314,
+   "consulta": "129 RUA JUSTINIANO DE SERPA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/37952501",
+   "rotulo": "Rua Justiniano de Serpa, Bairro Triangulo, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "7564511": {
+   "aceito": true,
+   "precisao": "rua",
+   "nota": "grafia do logradouro corrigida de EPAMINIONAS para EPAMINONDAS",
+   "lat": -8.1582452,
+   "lon": -70.7771284,
+   "consulta": "300 EPAMINONDAS JACOME, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "unclassified",
+   "osm": "way/948390820",
+   "rotulo": "Rua Epaminondas Jacome, Copacabana, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "7780818": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1708908,
+   "lon": -70.7830527,
+   "consulta": "661 RUA JOAO PESSOA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "tertiary",
+   "osm": "way/914752472",
+   "rotulo": "Rua João Pessoa, Bairro do Ipepaconha, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "8069573": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.161911,
+   "lon": -70.7627295,
+   "consulta": "92 GENERALISSIMO DEODORO, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "residential",
+   "osm": "way/34777463",
+   "rotulo": "Rua Generalissimo Deodoro, Bairro Senador Pompeu, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "9189351": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1579168,
+   "lon": -70.7615314,
+   "consulta": "65 JUSTINIANO DE SERPA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/37952501",
+   "rotulo": "Rua Justiniano de Serpa, Bairro Triangulo, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  },
+  "9417702": {
+   "aceito": true,
+   "precisao": "rua",
+   "lat": -8.1594522,
+   "lon": -70.7679341,
+   "consulta": "119 ANTONIO FROTA, Tarauacá, Acre",
+   "categoria": "highway",
+   "tipo": "secondary",
+   "osm": "way/274176231",
+   "rotulo": "Avenida Antônio Frota, Bairro Senador Pompeu, Tarauacá, Acre, Região Norte, 69970-970, Brasil",
+   "com_numero": true
+  }
+ }
+}
