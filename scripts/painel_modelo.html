@@ -117,6 +117,16 @@
   .mov { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; } .mov b { display: block; font-size: 22px; font-weight: 680; letter-spacing: -.02em; } .mov span { color: var(--text-2); font-size: 12.5px; }
   .tabela.mini { font-size: 13px; }
   @media (max-width: 520px) { .bq > div { grid-template-columns: minmax(0, 8rem) minmax(24px, 1fr) 4.2rem 3.6rem; gap: 6px; font-size: 13px; } }
+  .subnav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .subnav a { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface, transparent); font-size: 14px; font-weight: 550; color: var(--text-2); }
+  .subnav a:hover { color: var(--text); } .subnav a.on { background: var(--brand-soft); color: var(--brand-text); border-color: transparent; }
+  .rolavel { overflow-x: auto; }
+  .tabela.comp { min-width: 620px; } .tabela.comp td, .tabela.comp th { vertical-align: middle; }
+  .tabela.comp td.q { font-weight: 600; min-width: 190px; } .tabela.comp td.q small { display: block; font-weight: 400; color: var(--text-3); font-size: 12px; }
+  .tabela.comp td.d { font-size: 17px; font-weight: 650; } .tabela.comp td.d small { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-3); white-space: normal; }
+  .tabela.comp td.at b { background: var(--warn-bg); color: var(--warn-text); padding: 2px 8px; border-radius: 8px; font-weight: 700; }
+  .tabela.comp td.uf { color: var(--text-2); }
+  .pts { margin: 8px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 6px; } .pts li::marker { color: var(--text-3); }
   .pq { display: flex; flex-direction: column; gap: 6px; border-top: 4px solid var(--k); padding-top: 16px; transition: transform .12s, box-shadow .12s; }
   .pq:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(16, 32, 30, .1); }
   .pq.fila { --k: var(--g4); } .pq.leitos { --k: var(--g3); } .pq.rede { --k: var(--g2); }
@@ -653,7 +663,7 @@ const fonteMapa = () => fonte("CNES (cadastro e pontos), IBGE (limites municipai
 function vGeral() {
   const A = ATIVOS.filter(noRecorte), g = k => A.filter(e => e.g === k).length, c = k => A.filter(e => e.ges === k).length, pub = RECORTE === "pub";
   const regioes = D.regioes.map(r => { const ms = D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0), l = A.filter(e => ms.includes(e.m));
-    return `<a class="cartao mcard" href="#/municipios?r=${encodeURIComponent(r)}"><h3>${r}${ic("seta")}</h3><div class="big num">${fmt(l.length)} <small>estabelecimentos</small></div>
+    return `<a class="cartao mcard" href="#/regioes"><h3>${r}${ic("seta")}</h3><div class="big num">${fmt(l.length)} <small>estabelecimentos</small></div>
       <div class="mini"><span>${ic("territorio")}${ms.length} municípios</span><span>${ic("pessoas")}${fmt(ms.reduce((a, i) => a + D.mun[i].p, 0))} hab.</span><span>${ic("hospital")}${fmt(l.filter(e => e.g === 1).length)}</span></div>
       <div class="mini">${taxa(l.length, ms.reduce((a, i) => a + D.mun[i].p, 0))} estabelecimentos por 10 mil habitantes</div></a>`; }).join("");
   const tema = (icone, t, d, href) => href ? `<a class="cartao tema" href="${href}"><span class="chip">${ic(icone)}</span><div><h3>${t}</h3><p>${d}</p></div></a>`
@@ -677,16 +687,7 @@ function vGeral() {
       <div class="cartao"><h2>Gestão no SUS</h2>${natureza(A)}${fonte("CNES, campo tipo de gestão (estadual, municipal ou dupla); natureza pelo primeiro dígito do código de natureza jurídica")}</div>
     </div>
     <section class="secao"><h2>Regiões de saúde</h2><div class="grade g3">${regioes}</div>
-      ${fonte("composição das regiões conferida no PRI da SESACRE; contagens do CNES; " + fontePop())}</section>
-    <section class="secao"><h2>Temas</h2><div class="grade gcards">
-      ${tema("pino", "Rede", "Explorador com mapa, filtros e ficha de cada unidade", "#/rede")}
-      ${tema("territorio", "Municípios", "Os 22 municípios, um a um", "#/municipios")}
-      ${tema("relogio", "Fila de regulação", fmt(D.fila.total) + " registros aguardando; por município, risco, procedimento e idade", "#/fila")}
-      ${tema("leito", "Leitos", "Leitos por hospital, SUS e UTI, mês a mês", "#/leitos")}
-      ${tema("grafico", "Produção", "Ainda sem dado carregado")}
-      ${tema("escudo", "Vigilância", "Ainda sem dado carregado")}
-      ${tema("moeda", "Finanças", "Ainda sem dado carregado")}
-    </div></section>`,
+      ${fonte("composição das regiões conferida no PRI da SESACRE; contagens do CNES; " + fontePop())}</section>`,
     depois() { ligarRecorte(); criarMapa($("mp"), { itens: () => A }); } };
 }
 
@@ -953,7 +954,7 @@ function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmo
   const cx = (tema, perg, val, un, leitura, fonteTx, href) => `<a class="cartao pq ${tema}" href="${href}"><div class="perg">${perg}</div><div class="resp num">${val}${un ? ` <small>${un}</small>` : ""}</div><div class="leit">${leitura}</div><div class="orig">${ic("info")}<span>${fonteTx}</span></div></a>`;
   const bloco = (icone, tit, sub, caixas) => `<section class="secao"><h2>${ic(icone)} ${tit} <small>${sub}</small></h2><div class="grade g3">${caixas.join("")}</div></section>`;
   return { html: `
-    <div class="titulo"><div><h1>Resumo para gestores</h1><p>As perguntas mais diretas sobre a saúde no Acre e a resposta que os dados oficiais dão hoje. Clique em uma caixa para ver o detalhe.</p></div>
+    <div class="titulo"><div><h1>Respostas para gestores</h1><p>As perguntas mais diretas sobre a saúde no Acre e a resposta que os dados oficiais dão hoje. Clique em uma caixa para ver o detalhe, ou compare as <a href="#/regioes" style="text-decoration:underline">três regiões de saúde</a>.</p></div>
       <span class="selo-data">${ic("calendario")}Dados consultados em ${DATA}</span></div>
     ${bloco("relogio", "Fila de regulação", "quem espera, quanto e por quê", [
       cx("fila", "Quantos pedidos aguardam na fila?", fmt(F.total), "", `${taxa(F.total, POP, 1e3)} registros para cada mil habitantes. A unidade é o pedido, não a pessoa.`, fFila, "#/fila"),
@@ -973,6 +974,39 @@ function vResumo() { // caixas de pergunta: cada resposta é calculada dos mesmo
     <div class="aviso bloco">${ic("info")}<span>Cada número é calculado dos dados carregados neste painel e muda quando eles são atualizados. Ainda não há resposta aqui para produção de consultas e exames, ocupação de leitos, pessoal e orçamento: essas fontes não foram carregadas. Os limites de cada fonte estão em <a href="#/dados" style="text-decoration:underline">Dados e método</a>.</span></div>` };
 }
 
+function vRegioes() { // avaliação por região de saúde: as mesmas perguntas, respondidas para cada região e para o estado
+  const F = D.fila, quandoF = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/");
+  const filaDe = Object.fromEntries(F.municipios.map(x => [x.municipio_cod_ibge, x]));
+  const conta = (nome, ms) => { const A = ATIVOS.filter(e => ms.includes(e.m)), pub = A.filter(e => e.nat === 0), comL = A.filter(e => e.l && e.l[0] > 0), L = somaL(comL), pp = ms.reduce((a, i) => a + D.mun[i].p, 0);
+    const fm = ms.filter(i => filaDe[D.mun[i].c]), fq = fm.reduce((a, i) => a + filaDe[D.mun[i].c].quantidade, 0);
+    return { nome, ms, pp, ab: pub.filter(e => e.g === 0).length, hosp: A.filter(e => e.g === 1).length, L, nL: comL.length, semLeito: ms.filter(i => !comL.some(e => e.m === i)), semUti: !L[2],
+      fm, fq, fpp: fm.reduce((a, i) => a + D.mun[i].p, 0), fe: fq ? fm.reduce((a, i) => a + filaDe[D.mun[i].c].quantidade * filaDe[D.mun[i].c].media_espera_dias, 0) / fq : null, semFila: ms.filter(i => !filaDe[D.mun[i].c]) }; };
+  const R = D.regioes.map(r => conta(r, D.mun.map((m, i) => m.r === r ? i : -1).filter(i => i >= 0))), AC = conta("Acre", D.mun.map((_, i) => i));
+  // cada pergunta: valor numérico (para achar a posição menos favorável), texto e detalhe; pior = "min" | "max" | null
+  const P = [
+    ["Quantas pessoas vivem na região?", "habitantes", null, x => x.pp, x => fmt(x.pp), x => `${x.ms.length} municípios`],
+    ["Quantas unidades básicas públicas para cada 10 mil habitantes?", "postos, unidades básicas e academias da saúde", "min", x => 1e4 * x.ab / x.pp, x => dec1(1e4 * x.ab / x.pp), x => `${fmt(x.ab)} unidades`],
+    ["Quantos leitos para cada mil habitantes?", "leitos existentes, SUS e não SUS", "min", x => 1e3 * x.L[0] / x.pp, x => dec1(1e3 * x.L[0] / x.pp), x => `${fmt(x.L[0])} leitos em ${x.nL} hospitais`],
+    ["Quantos leitos SUS para cada mil habitantes?", "", "min", x => 1e3 * x.L[1] / x.pp, x => dec1(1e3 * x.L[1] / x.pp), x => `${fmt(x.L[1])} leitos SUS`],
+    ["Quantos leitos de UTI para cada 100 mil habitantes?", "", "min", x => 1e5 * x.L[2] / x.pp, x => x.L[2] ? dec1(1e5 * x.L[2] / x.pp) : "0", x => x.L[2] ? `${fmt(x.L[2])} leitos de UTI` : "nenhum leito de UTI"],
+    ["Quantos municípios não têm hospital com leito?", "pela última competência de leitos", "max", x => x.semLeito.length / x.ms.length, x => `${x.semLeito.length} de ${x.ms.length}`, x => x === AC ? "" : x.semLeito.map(i => D.mun[i].n).join(", ") || "todos têm"],
+    ["Quantos pedidos na fila para cada mil habitantes?", "só municípios que a fonte publica", "max", x => 1e3 * x.fq / x.fpp, x => x.fq ? dec1(1e3 * x.fq / x.fpp) : "—", x => `${fmt(x.fq)} pedidos em ${x.fm.length} de ${x.ms.length} municípios`],
+    ["Quanto tempo se espera na fila, em média?", "dias; média dos municípios publicados, ponderada pelos pedidos", "max", x => x.fe, x => x.fe == null ? "—" : fmt(Math.round(x.fe)), x => "dias"]];
+  const piores = P.map(([, , dir, v]) => { if (!dir) return -1; const vs = R.map(v); const alvo = dir === "min" ? Math.min(...vs) : Math.max(...vs); return vs.filter(z => z === alvo).length === 1 ? vs.indexOf(alvo) : -1; });
+  const linhas = P.map(([q, sub, , , tx, det], k) => `<tr><td class="q">${q}${sub ? `<small>${sub}</small>` : ""}</td>${R.map((x, i) => `<td class="d${piores[k] === i ? " at" : ""}"><b>${tx(x)}</b><small>${det(x)}</small></td>`).join("")}<td class="d uf">${tx(AC)}<small>${det(AC)}</small></td></tr>`).join("");
+  const cartoes = R.map((x, i) => { const at = P.filter((_, k) => piores[k] === i).map(([q, , , , tx, det]) => `<li><b>${q.replace(/\?$/, "")}:</b> ${tx(x)} (${det(x)}); no Acre, ${tx(AC)}.</li>`);
+    if (x.semFila.length) at.push(`<li><b>Fila sem dado publicado</b> para ${x.semFila.map(j => D.mun[j].n).join(", ")}: a fonte só divulga os 15 municípios com mais pedidos.</li>`);
+    return `<div class="cartao"><h2>${x.nome}</h2><p style="color:var(--text-2);font-size:14px">${fmt(x.pp)} habitantes · ${x.ms.length} municípios · ${x.hosp} hospitais e unidades de urgência</p>
+      <h3 style="margin-top:14px;font-size:14px">Pontos de atenção</h3><ul class="pts">${at.join("") || "<li>Nenhuma das perguntas acima coloca esta região na posição menos favorável.</li>"}</ul>
+      <p class="fonte" style="margin-top:12px">${ic("seta")}<span><a href="#/municipios?r=${encodeURIComponent(x.nome)}">Ver os municípios da região</a></span></p></div>`; }).join("");
+  return { html: `
+    <div class="titulo"><div><h1>Avaliação por região de saúde</h1><p>As mesmas perguntas, respondidas para cada uma das três regiões e para o estado. O destaque marca a região em posição menos favorável em cada pergunta.</p></div>
+      <span class="selo-data">${ic("calendario")}Dados consultados em ${DATA}</span></div>
+    <div class="cartao"><div class="rolavel"><table class="tabela comp"><thead><tr><th>Pergunta</th>${R.map(x => `<th class="d">${x.nome}</th>`).join("")}<th class="d">Acre</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      ${fonte(`CNES (unidades, consulta em ${DATA}) · Portal de Dados Abertos do SUS (leitos de ${mesBR(LM[ULT])}) · SESACRE (fila atualizada em ${quandoF}, consulta em ${dBR(F.consulta)}) · ${fontePop()} · composição das regiões conferida no PRI da SESACRE`).replace(" · consulta em " + DATA + "</span>", "</span>")}</div>
+    <section class="secao"><h2>O que chama atenção em cada região</h2><div class="grade g3">${cartoes}</div></section>
+    <div class="aviso bloco">${ic("info")}<span>Como ler: o destaque é uma decisão deste projeto, não uma classificação oficial; marca a região com menos estrutura por habitante ou mais espera. Leitos e unidades são contados onde ficam, não por onde mora quem usa: hospitais de Rio Branco atendem o estado inteiro. A fila soma só os ${F.municipios.length} municípios que a SESACRE publica (${pct(F.municipios.reduce((a, x) => a + x.quantidade, 0), F.total)} do total), agrupados pelas regiões do PRI e não pelo agrupamento da própria fonte, que põe Cruzeiro do Sul no Baixo Acre.</span></div>` };
+}
 function vFila() {
   const F = D.fila, T = F.total, quando = F.atualizado_na_fonte.slice(0, 10).split("-").reverse().join("/") + ", " + F.atualizado_na_fonte.slice(11);
   const fonteF = (extra = "") => `<p class="fonte">${ic("info")}<span>Fonte: SESACRE, Observatório em Saúde, Indicadores da Regulação (<a href="${F.url}" target="_blank" rel="noopener" style="text-decoration:underline">observatorio.saude.ac.gov.br</a>) · atualizado na fonte em ${quando} · consulta em ${dBR(F.consulta)}${F.vivo ? " · lida do banco do projeto" : " · cópia guardada no painel"}${extra ? " · " + extra : ""}</span></p>`;
@@ -1060,7 +1094,7 @@ function vDados() {
         <dt>Sem registro de desabilitação</dt><dd class="num">${fmt(ATIVOS.length)}</dd>
         <dt>Com registro de desabilitação</dt><dd class="num">${fmt(T - ATIVOS.length)}</dd>
         <dt>Total no painel</dt><dd class="num">${fmt(T)}</dd><dt>Total no cadastro</dt><dd class="num">${fmt(T + D.fora.pf + D.fora.outros)}</dd></dl>
-        <p class="fonte">${ic("info")}<span>A visão geral e as páginas de município contam só os estabelecimentos sem registro de desabilitação. A página Rede permite ver todos.</span></p></div>
+        <p class="fonte">${ic("info")}<span>O panorama e as páginas de município contam só os estabelecimentos sem registro de desabilitação. A página Rede permite ver todos.</span></p></div>
     </div>
     <div class="cartao bloco"><h2>Gestão no SUS e natureza</h2><div class="rolagem"><table class="tabela">
       <thead><tr><th>Natureza</th><th class="d">Gestão estadual</th><th class="d">Gestão municipal</th><th class="d">Gestão dupla</th><th class="d">Total</th></tr></thead><tbody>
@@ -1084,20 +1118,22 @@ function vDados() {
     </div>` };
 }
 
-const vNada = () => ({ html: `<div class="cartao"><div class="vazio">Página não encontrada. <a href="#/" style="text-decoration:underline">Voltar à visão geral</a></div></div>` });
+const vNada = () => ({ html: `<div class="cartao"><div class="vazio">Página não encontrada. <a href="#/" style="text-decoration:underline">Voltar ao início</a></div></div>` });
 
 /* ---------- navegação ---------- */
-const SECOES = [["/", "Visão geral", "grade"], ["/resumo", "Resumo", "grafico"], ["/rede", "Rede", "pino"], ["/municipios", "Municípios", "territorio"], ["/leitos", "Leitos", "leito"], ["/fila", "Fila", "relogio"], ["/dados", "Dados e método", "base"]];
+const SECOES = [["/", "Respostas", "grafico"], ["/regioes", "Regiões", "territorio"], ["/fila", "Fila de espera", "relogio"], ["/panorama", "Estrutura", "pino"], ["/dados", "Fontes", "base"]];
+const ESTRUTURA = [["panorama", "Panorama"], ["rede", "Unidades e mapa"], ["leitos", "Leitos"], ["municipios", "Municípios"]];
 $("nav").innerHTML = SECOES.map(([h, t, i]) => `<a href="#${h}" data-h="${h}">${ic(i)}${t}</a>`).join("");
 $("pe-data").textContent = DATA;
 
 function rota() {
   const [cam, qs] = (location.hash.slice(1) || "/").split("?"), p = cam.split("/").filter(Boolean), q = new URLSearchParams(qs || "");
   mapas.forEach(m => m.destruir()); mapas = [];
-  const v = !p.length ? vGeral() : p[0] === "rede" ? vRede(q) : p[0] === "municipios" ? vMunicipios(q) : p[0] === "municipio" ? vMunicipio(p[1])
-    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "resumo" ? vResumo() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
-  $("app").innerHTML = v.html; window.scrollTo(0, 0); v.depois && v.depois();
-  const ativa = !p.length ? "/" : p[0] === "unidade" ? "/rede" : p[0] === "municipio" ? "/municipios" : "/" + p[0];
+  const v = !p.length || p[0] === "resumo" ? vResumo() : p[0] === "panorama" ? vGeral() : p[0] === "regioes" ? vRegioes() : p[0] === "rede" ? vRede(q) : p[0] === "municipios" ? vMunicipios(q) : p[0] === "municipio" ? vMunicipio(p[1])
+    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
+  const sub = p[0] === "unidade" ? "rede" : p[0] === "municipio" ? "municipios" : p[0], naEstrutura = ESTRUTURA.some(([h]) => h === sub);
+  $("app").innerHTML = (naEstrutura ? `<div class="subnav" aria-label="Estrutura">${ESTRUTURA.map(([h, t]) => `<a href="#/${h}" class="${h === sub ? "on" : ""}">${t}</a>`).join("")}</div>` : "") + v.html; window.scrollTo(0, 0); v.depois && v.depois();
+  const ativa = !p.length || p[0] === "resumo" ? "/" : naEstrutura ? "/panorama" : "/" + p[0];
   $("nav").querySelectorAll("a").forEach(a => a.classList.toggle("ativo", a.dataset.h === ativa));
   $("achados").style.display = "none"; $("q").value = "";
 }
@@ -1113,7 +1149,7 @@ fetch(API_FILA, { method: "POST", headers: { apikey: CHAVE_PUB, "Content-Type": 
     const mudou = f.atualizado_na_fonte !== D.fila.atualizado_na_fonte || f.consulta !== D.fila.consulta || !D.fila.vivo;
     D.fila = { ...f, vivo: true };
     const pg = (location.hash.slice(2).split(/[/?]/)[0]) || "";
-    if (mudou && ["", "resumo", "fila"].includes(pg)) { const y = scrollY; rota(); scrollTo(0, y); }
+    if (mudou && ["", "resumo", "fila", "regioes"].includes(pg)) { const y = scrollY; rota(); scrollTo(0, y); }
   }).catch(e => console.warn("Fila: leitura do banco falhou; mantidos os dados do arquivo.", e));
 
 $("q").oninput = () => {
