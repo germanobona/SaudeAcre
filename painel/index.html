@@ -262,6 +262,19 @@
   dd { margin: 0; }
   .aviso { display: flex; gap: 10px; background: var(--warn-bg); color: var(--warn-text); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
   .aviso .ic { margin-top: 1px; }
+  .nt { padding: 14px 0; border-top: 1px solid var(--line); } .nt:first-child { border-top: 0; padding-top: 2px; }
+  .nt h3 { font-size: 16px; font-weight: 650; line-height: 1.3; margin-top: 8px; } .nt h3 a:hover { color: var(--brand-text); text-decoration: underline; }
+  .nt .etqs { margin-top: 0; gap: 6px; } .nt .etq { font-size: 12px; padding: 2px 9px; }
+  .nt-res { margin-top: 4px; font-size: 14px; max-width: 80ch; }
+  .nt-al { margin-top: 6px; font-size: 13px; color: var(--text-2); max-width: 80ch; }
+  .nt-pe { margin-top: 6px; font-size: 12px; color: var(--text-3); } .nt-pe a { text-decoration: underline; text-underline-offset: 2px; }
+  .nt-filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+  .nt-filtros label { display: grid; gap: 3px; font-size: 12px; color: var(--text-2); min-width: 190px; flex: 1; }
+  .nt-filtros .btn { height: 36px; }
+  .nt-reg.on { border-color: var(--brand-text); box-shadow: 0 0 0 1px var(--brand-text); }
+  .nt-bq > div { grid-template-columns: minmax(0, 15rem) minmax(40px, 1fr) 2.6rem; } .nt-bq .rot a.on { font-weight: 650; color: var(--brand-text); }
+  .nt-ev { display: block; } .nt-ev p { margin: 8px 0 6px; font-size: 14px; } .nt-ev small { color: var(--text-3); font-size: 12px; }
+  .nt-fontes { columns: 2 280px; gap: 24px; font-size: 14px; } .nt-fontes li { break-inside: avoid; margin-bottom: 4px; list-style: none; } .nt-fontes a { text-decoration: underline; text-underline-offset: 2px; }
   .tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
   .tabela th, .tabela td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .tabela th { color: var(--text-2); font-size: 12px; font-weight: 600; }
@@ -1309,10 +1322,76 @@ function vDados() {
     </div>` };
 }
 
+/* ---------- notícias ---------- */
+// Lidas ao vivo do banco do projeto (função pública de leitura). Não há cópia no arquivo: sem a leitura, a página avisa.
+const NT_TEMA = { arboviroses_malaria: "Malária e arboviroses", imunizacao: "Vacinação", doencas_transmissiveis: "Doenças transmissíveis", doencas_cronicas: "Doenças crônicas", saude_indigena: "Saúde indígena",
+  materno_infantil: "Saúde da mulher e da criança", saude_mental: "Saúde mental", hospitais_urgencia: "Hospitais e urgência", atencao_basica: "Atenção básica", atencao_especializada: "Atenção especializada",
+  tfd_regulacao: "Regulação e tratamento fora do domicílio", clima_ambiente: "Clima e ambiente", fronteira_migracao: "Fronteira e migração", gestao_financiamento: "Gestão e financiamento", vigilancia_sanitaria: "Vigilância sanitária", outros: "Outros" };
+const NT_SIT = { surto_alerta: "Surto ou alerta", dado_epidemiologico: "Dado epidemiológico", falta_insumo_profissional: "Falta de recurso", obra_equipamento: "Obra ou equipamento", servico_ofertado: "Serviço ofertado", fila_regulacao: "Fila de espera",
+  financiamento: "Financiamento", fiscalizacao_denuncia: "Fiscalização ou denúncia", decisao_judicial: "Decisão judicial", campanha_prevencao: "Campanha e prevenção", gestao_pessoal: "Pessoal e capacitação", caso_individual: "Caso individual", outro: "Outro" };
+const NT_TIPO = { oficial: "Governo e instituições", controle: "Órgãos de controle", imprensa: "Imprensa do Acre", nacional: "Fontes nacionais" };
+const NT_ABR = { municipal: "Municipal", regional: "Regional", estadual: "Todo o estado", nacional: "Nacional", fora_do_acre: "Fora do Acre" };
+const NT_ALERTA = ["surto_alerta", "falta_insumo_profissional", "fiscalizacao_denuncia"];
+let NOT = null, NT_Y = null;
+function vNoticias(q) {
+  const cab = (selo = "") => `<div class="titulo"><div><h1>Notícias</h1><p>O que órgãos públicos e portais de notícia publicaram sobre a saúde no Acre, organizado por região, tema e tipo de situação.</p></div>${selo}</div>`;
+  if (!NOT) return { html: cab() + `<div class="cartao"><div class="vazio">Lendo as notícias do banco do projeto…</div></div>` };
+  if (NOT.erro) return { html: cab() + `<div class="aviso">${ic("info")}<span>Não foi possível ler as notícias agora. Elas ficam só no banco do projeto, sem cópia neste arquivo. Recarregue a página para tentar de novo.</span></div>` };
+  const F = Object.fromEntries(NOT.fontes.map(f => [f.id, f])), MUN = Object.fromEntries(D.mun.map(m => [m.c, m]));
+  const st = { p: q.get("p") || "30", r: q.get("r"), t: q.get("t"), s: q.get("s"), f: q.get("f"), e: q.get("e") };
+  const url = mud => { const u = new URLSearchParams(); Object.entries({ ...st, ...mud }).forEach(([k, v]) => { if (v != null && v !== "" && !(k === "p" && String(v) === "30")) u.set(k, v); }); const s = u.toString(); return "#/noticias" + (s ? "?" + s : ""); };
+  const corte = st.p === "0" ? "" : new Date(Date.now() - st.p * 864e5).toLocaleDateString("sv");
+  const regs = n => [...new Set(n.m.map(c => MUN[c] && MUN[c].r).filter(Boolean))];
+  const passa = (n, fora) => (!corte || n.d >= corte) && (fora === "r" || st.r == null || regs(n).includes(D.regioes[st.r])) && (fora === "t" || !st.t || n.tm.includes(st.t))
+    && (fora === "s" || !st.s || n.s === st.s) && (!st.f || (F[n.f] || {}).tipo === st.f) && (!st.e || n.ev === st.e);
+  const L = NOT.itens.filter(n => passa(n)), Lr = NOT.itens.filter(n => passa(n, "r")), noPer = NOT.itens.filter(n => !corte || n.d >= corte);
+  const pl = (k, a, b) => `${fmt(k)} ${k === 1 ? a : b}`;
+  const hora = s => s ? `${dBR(s.slice(0, 10))} às ${s.slice(11)}` : "—";
+  const conta = (lista, chaves) => { const c = {}; lista.forEach(n => chaves(n).forEach(k => { c[k] = (c[k] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const bq = (pares, rot, par) => { const mx = Math.max(1, ...pares.map(x => x[1])); return pares.length ? `<div class="bq nt-bq">${pares.map(([k, v]) => `<div><span class="rot"><a data-nt href="${url({ [par]: st[par] === k ? null : k })}"${st[par] === k ? ' class="on"' : ""}>${rot[k] || esc(k)}</a></span><span class="trilho"><span class="fio" style="width:${100 * v / mx}%"></span></span><span class="n">${fmt(v)}</span></div>`).join("")}</div>` : `<div class="vazio">Nada neste recorte.</div>`; };
+  const cards = D.regioes.map((r, i) => { const k = Lr.filter(n => regs(n).includes(r)).length, on = st.r === String(i);
+    return `<a class="cartao mcard nt-reg${on ? " on" : ""}" data-nt href="${url({ r: on ? null : i })}" aria-pressed="${on}"><h3>${r}${ic("seta")}</h3><div class="big num">${fmt(k)} <small>${k === 1 ? "notícia" : "notícias"}</small></div></a>`; }).join("")
+    + `<div class="cartao mcard"><h3>Todo o estado</h3><div class="big num">${fmt(Lr.filter(n => n.g === "estadual").length)} <small>sem município específico</small></div></div>`;
+  const evs = Object.entries(L.reduce((a, n) => { if (n.ev) (a[n.ev] = a[n.ev] || []).push(n); return a; }, {})).filter(([, l]) => l.length > 1 && !st.e);
+  const sel = (k, rot, pares) => `<label>${rot}<select data-k="${k}"><option value="">Todos</option>${pares.map(([v, t]) => `<option value="${v}"${st[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  const usados = (f, dic) => Object.entries(dic).filter(([k]) => noPer.some(n => f(n).includes(k)));
+  const filtrado = st.r != null || st.t || st.s || st.f || st.e;
+  const item = n => { const f = F[n.f] || { nome: n.f }, ms = n.m.map(c => MUN[c]).filter(Boolean);
+    const onde = ms.length ? ms.map(m => `<a href="#/municipio/${m.c}">${esc(m.n)}</a>`).join(", ") + " (" + regs(n).join(", ") + ")" : NT_ABR[n.g] || "";
+    return `<article class="nt"><div class="etqs"><span class="etq${NT_ALERTA.includes(n.s) ? " alerta" : ""}">${NT_SIT[n.s] || esc(n.s)}</span>${n.tm.map(t => `<span class="etq">${NT_TEMA[t] || esc(t)}</span>`).join("")}</div>
+      <h3><a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.t)}</a></h3><p class="nt-res">${esc(n.r)}</p>
+      ${n.al.length ? `<p class="nt-al"><b>Números citados na notícia, não conferidos:</b> ${n.al.map(a => `${esc(a.o_que)}: <b>${esc(a.valor)}</b>`).join("; ")}.</p>` : ""}
+      <p class="nt-pe">${esc(f.nome)} · ${dBR(n.d)} · ${onde}${n.un.length ? " · cita " + n.un.map(esc).join(", ") : ""}</p></article>`; };
+  return { html: cab(`<span class="selo-data">${ic("calendario")}leitura em ${hora(NOT.consulta)}</span>`) + `
+    <div class="aviso">${ic("info")}<span>Tema, situação, resumo e município de cada notícia foram atribuídos por um modelo de linguagem a partir do título e do começo do texto, sem revisão por uma pessoa. Os números citados são alegações de cada notícia: não foram conferidos e não são indicadores deste painel.</span></div>
+    <div class="cartao bloco"><div class="nt-filtros">
+      <div><div style="font-size:12px;color:var(--text-2);margin-bottom:3px">Período</div><div class="seg" id="nt-per">${[["7", "7 dias"], ["30", "30 dias"], ["0", "Tudo"]].map(([v, t]) => `<button data-p="${v}" class="${st.p === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
+      ${sel("t", "Tema", usados(n => n.tm, NT_TEMA))}${sel("s", "Situação", usados(n => [n.s], NT_SIT))}${sel("f", "Tipo de fonte", usados(n => [(F[n.f] || {}).tipo], NT_TIPO))}
+      ${filtrado ? `<a class="btn" data-nt href="${url({ r: null, t: null, s: null, f: null, e: null })}">Limpar filtros</a>` : ""}</div></div>
+    <div class="grade g4 bloco">${cards}</div>
+    <div class="grade g2 bloco" style="grid-template-columns:1fr 1fr">
+      <div class="cartao"><h2>Por tema</h2>${bq(conta(NOT.itens.filter(n => passa(n, "t")), n => n.tm), NT_TEMA, "t")}<p class="fonte">${ic("info")}<span>Uma notícia pode ter até três temas e conta em cada um.</span></p></div>
+      <div class="cartao"><h2>Por tipo de situação</h2>${bq(conta(NOT.itens.filter(n => passa(n, "s")), n => [n.s]), NT_SIT, "s")}</div></div>
+    ${evs.length ? `<section class="secao"><h2>Assuntos com mais de uma notícia</h2><div class="grade g3">${evs.map(([k, l]) => `<a class="cartao nt-ev" data-nt href="${url({ e: k })}"><span class="etq${NT_ALERTA.includes(l[0].s) ? " alerta" : ""}">${NT_SIT[l[0].s]}</span><p>${esc(l[0].r)}</p>
+      <small>${l.length} notícias · ${[...new Set(l.map(n => (F[n.f] || { nome: n.f }).nome))].map(esc).join(", ")} · ${l[l.length - 1].d === l[0].d ? dBR(l[0].d) : dBR(l[l.length - 1].d) + " a " + dBR(l[0].d)}</small></a>`).join("")}</div></section>` : ""}
+    <section class="secao"><h2>${pl(L.length, "notícia", "notícias")} <small>${st.p === "0" ? "em todo o período coletado" : "nos últimos " + st.p + " dias"}${filtrado ? ", com os filtros aplicados" : ""}</small></h2>
+      <div class="cartao">${L.length ? L.slice(0, 100).map(item).join("") + (L.length > 100 ? `<div class="vazio">Mostrando as 100 mais recentes de ${fmt(L.length)}. Use os filtros para reduzir.</div>` : "") : `<div class="vazio">Nenhuma notícia neste recorte. <a data-nt href="${url({ p: "0", r: null, t: null, s: null, f: null, e: null })}" style="text-decoration:underline">Ver todo o período</a></div>`}
+      <p class="fonte">${ic("info")}<span>Fonte: ${NOT.fontes.length} feeds de notícia listados abaixo, lidos pelo banco do projeto a cada 30 minutos · última leitura em ${hora(NOT.consulta)} · última classificação em ${hora(NOT.classificado_em)}${NOT.pendentes ? ` · ${pl(NOT.pendentes, "notícia aguarda", "notícias aguardam")} classificação` : ""} · ${fmt(NOT.descartadas)} descartadas por não tratarem de saúde. A data é a informada pela fonte.</span></p></div></section>
+    <section class="secao"><h2>Fontes acompanhadas</h2><div class="cartao"><ul class="nt-fontes">${Object.entries(NT_TIPO).map(([k, t]) => NOT.fontes.filter(f => f.tipo === k).map(f => `<li><a href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.nome)}</a> <span style="color:var(--text-3)">· ${t}</span></li>`).join("")).join("")}</ul>
+      <p class="fonte">${ic("info")}<span>Lista fechada. Só entram notícias que citam saúde (nas fontes do Acre) ou o Acre (nas fontes nacionais de saúde). SESACRE, Ministério da Saúde, Ministério Público e tribunais não oferecem leitura automática de notícias e ficaram de fora; conferido em 04/12/2026.</span></p></div></section>`,
+    depois() {
+      if (NT_Y != null) { scrollTo(0, NT_Y); NT_Y = null; }
+      const ir = m => { NT_Y = scrollY; location.hash = url(m); };
+      $("app").querySelectorAll("a[data-nt]").forEach(a => a.addEventListener("click", () => { NT_Y = scrollY; }));
+      $("app").querySelectorAll("select[data-k]").forEach(s => s.addEventListener("change", () => ir({ [s.dataset.k]: s.value || null })));
+      $("nt-per").querySelectorAll("button").forEach(b => b.addEventListener("click", () => ir({ p: b.dataset.p })));
+    } };
+}
+
 const vNada = () => ({ html: `<div class="cartao"><div class="vazio">Página não encontrada. <a href="#/" style="text-decoration:underline">Voltar ao início</a></div></div>` });
 
 /* ---------- navegação ---------- */
-const SECOES = [["/", "Retrato", "grafico"], ["/regioes", "Regiões", "territorio"], ["/fila", "Fila de espera", "relogio"], ["/internacoes", "Internações", "hospital"], ["/panorama", "Estrutura", "pino"], ["/dados", "Fontes", "base"]];
+const SECOES = [["/", "Retrato", "grafico"], ["/regioes", "Regiões", "territorio"], ["/fila", "Fila de espera", "relogio"], ["/internacoes", "Internações", "hospital"], ["/noticias", "Notícias", "conversa"], ["/panorama", "Estrutura", "pino"], ["/dados", "Fontes", "base"]];
 const ESTRUTURA = [["panorama", "Panorama"], ["rede", "Unidades e mapa"], ["leitos", "Leitos"], ["municipios", "Municípios"]];
 $("nav").innerHTML = SECOES.map(([h, t, i]) => `<a href="#${h}" data-h="${h}">${ic(i)}${t}</a>`).join("");
 $("pe-data").textContent = DATA;
@@ -1321,7 +1400,7 @@ function rota() {
   const [cam, qs] = (location.hash.slice(1) || "/").split("?"), p = cam.split("/").filter(Boolean), q = new URLSearchParams(qs || "");
   mapas.forEach(m => m.destruir()); mapas = [];
   const v = !p.length || p[0] === "resumo" ? vResumo() : p[0] === "panorama" ? vGeral() : p[0] === "regioes" ? vRegioes() : p[0] === "rede" ? vRede(q) : p[0] === "municipios" ? vMunicipios(q) : p[0] === "municipio" ? vMunicipio(p[1])
-    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "internacoes" ? vInternacoes() : p[0] === "fila" ? vFila() : p[0] === "dados" ? vDados() : vNada();
+    : p[0] === "unidade" ? vUnidade(p[1]) : p[0] === "leitos" ? vLeitos() : p[0] === "internacoes" ? vInternacoes() : p[0] === "fila" ? vFila() : p[0] === "noticias" ? vNoticias(q) : p[0] === "dados" ? vDados() : vNada();
   const sub = p[0] === "unidade" ? "rede" : p[0] === "municipio" ? "municipios" : p[0], naEstrutura = ESTRUTURA.some(([h]) => h === sub);
   $("app").innerHTML = (naEstrutura ? `<div class="subnav" aria-label="Estrutura">${ESTRUTURA.map(([h, t]) => `<a href="#/${h}" class="${h === sub ? "on" : ""}">${t}</a>`).join("")}</div>` : "") + v.html; window.scrollTo(0, 0); v.depois && v.depois();
   const ativa = !p.length || p[0] === "resumo" ? "/" : naEstrutura ? "/panorama" : "/" + p[0];
@@ -1342,6 +1421,13 @@ fetch(API_FILA, { method: "POST", headers: { apikey: CHAVE_PUB, "Content-Type": 
     const pg = (location.hash.slice(2).split(/[/?]/)[0]) || "";
     if (mudou && ["", "resumo", "fila", "regioes"].includes(pg)) { const y = scrollY; rota(); scrollTo(0, y); }
   }).catch(e => console.warn("Fila: leitura do banco falhou; mantidos os dados do arquivo.", e));
+
+// Notícias ao vivo: mesma porta de leitura pública do banco. Sem cópia no arquivo.
+fetch(API_FILA.replace("fila_regulacao", "noticias_saude"), { method: "POST", headers: { apikey: CHAVE_PUB, "Content-Type": "application/json" }, body: "{}" })
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(n => { if (!n || !Array.isArray(n.itens) || !Array.isArray(n.fontes)) throw "formato"; NOT = n; })
+  .catch(e => { console.warn("Notícias: leitura do banco falhou.", e); NOT = { erro: true }; })
+  .finally(() => { if (location.hash.slice(2).split(/[/?]/)[0] === "noticias") rota(); });
 
 $("q").oninput = () => {
   const k = norm($("q").value.trim()), cx = $("achados");
